@@ -52,7 +52,7 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int REQ_VOICE = 2001;
-    private static final String KOFI_URL = "https://ko-fi.com/jukenews";
+    private static final String KOFI_URL = "https://ko-fi.com/juke";
     private static final String GOFUNDME_URL = "https://gofund.me/267a0abd9";
 
     private final Handler ui = new Handler(Looper.getMainLooper());

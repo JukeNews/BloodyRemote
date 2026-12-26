@@ -72,7 +72,7 @@ int32_t pcr_log_line(const uint8_t* utf8, size_t len) {
 - (void)openClient:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://localhost:%u/#pad", (unsigned)g_tray_port]]]; }
 - (void)openLogs:(id)sender { (void)sender; ensure_log_path(); [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:g_log_path]]]; }
 - (void)openGoFundMe:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://gofund.me/267a0abd9"]]; }
-- (void)openKofi:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://ko-fi.com/jukenews"]]; }
+- (void)openKofi:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://ko-fi.com/juke"]]; }
 - (void)quitApp:(id)sender { (void)sender; _exit(0); }
 @end
 

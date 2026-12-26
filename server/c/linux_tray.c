@@ -114,7 +114,7 @@ static void on_gofundme(void* w, void* d) {
 
 static void on_kofi(void* w, void* d) {
     (void)w; (void)d;
-    open_url_str("https://ko-fi.com/jukenews");
+    open_url_str("https://ko-fi.com/juke");
 }
 
 static void on_exit_app(void* w, void* d) {

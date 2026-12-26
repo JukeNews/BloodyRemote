@@ -472,7 +472,7 @@ static void show_context_menu(HWND hwnd) {
     } else if (cmd == IDM_GOFUNDME) {
         open_url_ascii("https://gofund.me/267a0abd9");
     } else if (cmd == IDM_KOFI) {
-        open_url_ascii("https://ko-fi.com/jukenews");
+        open_url_ascii("https://ko-fi.com/juke");
     } else if (cmd == IDM_EXIT) {
         write_log_cstr("Tray: exiting Bloody Remote Server");
         Shell_NotifyIconW(NIM_DELETE, &g_nid);

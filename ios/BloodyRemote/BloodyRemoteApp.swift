@@ -264,7 +264,7 @@ struct SystemTab: View {
                     }
                     .padding(12).background(kSurface).cornerRadius(14)
                 }
-                Link(destination: URL(string: "https://ko-fi.com/jukenews")!) {
+                Link(destination: URL(string: "https://ko-fi.com/juke")!) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Enjoying Bloody Remote?").font(.subheadline.bold()).foregroundColor(.white)

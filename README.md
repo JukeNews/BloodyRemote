@@ -69,7 +69,7 @@ open BloodyRemote.xcodeproj
 ## Support
 
 - **[GoFundMe](https://gofund.me/267a0abd9)** — help me pay for my medical bills (optional and never required).
-- **[Ko-fi](https://ko-fi.com/jukenews)** — voluntary tips for general open-source development (optional and never required).
+- **[Ko-fi](https://ko-fi.com/juke)** — voluntary tips for general open-source development (optional and never required).
 
 ## License
 
