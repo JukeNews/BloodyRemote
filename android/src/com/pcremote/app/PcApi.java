@@ -52,7 +52,7 @@ public final class PcApi {
 
     public static String getIp(Context ctx) { return prefs(ctx).getString(KEY_HOST_IP, DEFAULT_IP); }
     public static int getPort(Context ctx) { return prefs(ctx).getInt(KEY_PORT, DEFAULT_PORT); }
-    public static String getPcName(Context ctx) { return prefs(ctx).getString(KEY_NAME, "PC Remote"); }
+    public static String getPcName(Context ctx) { return prefs(ctx).getString(KEY_NAME, "Bloody Remote"); }
     public static String getToken(Context ctx) { return prefs(ctx).getString(KEY_TOKEN, ""); }
     public static String getMac(Context ctx) { return prefs(ctx).getString(KEY_MAC, ""); }
     public static boolean isHwVolumeEnabled(Context ctx) { return prefs(ctx).getBoolean(KEY_VOL_HW, true); }

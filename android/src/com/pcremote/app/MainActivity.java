@@ -8,6 +8,9 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Insets;
+import android.os.Build;
+import android.view.WindowInsets;
 import android.graphics.Typeface;
 import android.hardware.ConsumerIrManager;
 import android.net.Uri;
@@ -91,16 +94,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        UiKit.applyTheme(this);
         Window w = getWindow();
         w.setStatusBarColor(UiKit.BG);
         w.setNavigationBarColor(UiKit.SURFACE);
+        if (UiKit.LIGHT) {
+            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
         nfcAdapter = NfcAdapter.getDefaultAdapter(this);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(UiKit.BG);
 
-        root.addView(buildHeader());
+        View header = buildHeader();
+        root.addView(header);
 
         contentFrame = new FrameLayout(this);
         contentFrame.setLayoutParams(new LinearLayout.LayoutParams(
@@ -114,7 +122,9 @@ public class MainActivity extends Activity {
         for (View t : tabs) contentFrame.addView(t);
         root.addView(contentFrame);
 
-        root.addView(buildBottomNav());
+        View nav = buildBottomNav();
+        root.addView(nav);
+        applyEdgeInsets(root, header, nav);
         setContentView(root);
 
         selectTab(0);
@@ -161,6 +171,23 @@ public class MainActivity extends Activity {
         return super.onKeyDown(keyCode, event);
     }
 
+    // Android 15+ (targetSdk 35) forces edge-to-edge: pad header under the status bar and
+    // the bottom nav above the gesture/3-button bar; lift content above the keyboard.
+    private void applyEdgeInsets(View root, View header, View nav) {
+        if (Build.VERSION.SDK_INT < 35) return;
+        final int hTop = header.getPaddingTop();
+        final int nBottom = nav.getPaddingBottom();
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsets.Type.ime());
+            boolean imeUp = ime.bottom > bars.bottom;
+            header.setPadding(header.getPaddingLeft(), hTop + bars.top, header.getPaddingRight(), header.getPaddingBottom());
+            nav.setPadding(nav.getPaddingLeft(), nav.getPaddingTop(), nav.getPaddingRight(), nBottom + (imeUp ? 0 : bars.bottom));
+            v.setPadding(bars.left, 0, bars.right, imeUp ? ime.bottom : 0);
+            return insets;
+        });
+    }
+
     private View buildHeader() {
         LinearLayout h = new LinearLayout(this);
         h.setOrientation(LinearLayout.HORIZONTAL);
@@ -203,7 +230,7 @@ public class MainActivity extends Activity {
         voiceBtn.setPadding(UiKit.dp(this, 12f), 0, UiKit.dp(this, 12f), 0);
         h.addView(voiceBtn);
 
-        Button scanBtn = UiKit.makeButton(this, "Connect", UiKit.ACCENT, Color.WHITE, UiKit.ACCENT, v -> showConnectDialog());
+        Button scanBtn = UiKit.makeButton(this, "Connect", UiKit.ACCENT, UiKit.ON_ACCENT, UiKit.ACCENT, v -> showConnectDialog());
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 36f));
         scanBtn.setLayoutParams(slp);
         scanBtn.setMinimumHeight(0);
@@ -228,6 +255,10 @@ public class MainActivity extends Activity {
             b.setTextSize(12f);
             b.setTypeface(Typeface.DEFAULT_BOLD);
             b.setBackgroundColor(Color.TRANSPARENT);
+            b.setSingleLine(true);
+            b.setPadding(0, 0, 0, 0);
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
             b.setLayoutParams(new LinearLayout.LayoutParams(0, UiKit.dp(this, 44f), 1f));
             b.setOnClickListener(v -> selectTab(idx));
             navBtns[i] = b;
@@ -469,6 +500,12 @@ public class MainActivity extends Activity {
         hwCard.addView(hwVol);
         wrap.addView(hwCard);
 
+        wrap.addView(UiKit.themeCard(this, idx -> {
+            if (idx == UiKit.themeIndex(this)) return;
+            UiKit.setTheme(this, idx);
+            recreate();
+        }));
+
         // Non-intrusive, voluntary Ko-fi support element
         wrap.addView(UiKit.kofiSupportCard(this, v -> {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL)));
@@ -497,7 +534,7 @@ public class MainActivity extends Activity {
                 if (h.optBoolean("ok", false)) {
                     pcScreenW = h.optInt("screen_width", 1920);
                     pcScreenH = h.optInt("screen_height", 1200);
-                    String hostname = h.optString("hostname", "PC Remote");
+                    String hostname = h.optString("hostname", "Bloody Remote");
                     PcApi.saveHost(this, PcApi.getIp(this), PcApi.getPort(this), hostname);
                     ui.post(() -> {
                         statusDot.setBackground(UiKit.rounded(this, UiKit.OK, 0, 99f));
@@ -520,7 +557,7 @@ public class MainActivity extends Activity {
     }
 
     private void showConnectDialog() {
-        toast("Scanning LAN for PC Remote servers...");
+        toast("Scanning LAN for Bloody Remote servers...");
         new Thread(() -> {
             List<PcApi.DiscoveredPc> found = PcApi.discoverLan(900);
             ui.post(() -> {
@@ -529,7 +566,7 @@ public class MainActivity extends Activity {
                 items.add("Enter IP manually...");
                 items.add("Enter 6-digit Pairing PIN...");
                 new AlertDialog.Builder(this)
-                    .setTitle("PC Remote Servers on LAN")
+                    .setTitle("Bloody Remote Servers on LAN")
                     .setItems(items.toArray(new String[0]), (d, which) -> {
                         if (which < found.size()) {
                             PcApi.DiscoveredPc sel = found.get(which);

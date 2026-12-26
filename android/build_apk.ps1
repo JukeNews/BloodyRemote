@@ -38,5 +38,5 @@ $ks = "$root\debug.keystore"
 if (-not (Test-Path $ks)) {
     cmd.exe /c "`"$jdk\keytool.exe`" -genkeypair -keystore `"$ks`" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname `"CN=Android Debug,O=Android,C=US`" 2>nul"
 }
-& "$bt\apksigner.bat" sign --ks $ks --ks-pass pass:android --key-pass pass:android --out "$root\pc-remote-debug.apk" "$build\aligned.apk"
-Get-Item "$root\pc-remote-debug.apk" | Select-Object Name, Length
+& "$bt\apksigner.bat" sign --ks $ks --ks-pass pass:android --key-pass pass:android --out "$root\bloody-remote-debug.apk" "$build\aligned.apk"
+Get-Item "$root\bloody-remote-debug.apk" | Select-Object Name, Length

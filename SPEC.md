@@ -1,4 +1,4 @@
-# PC Remote — Clean-Room Product & Architecture Spec
+# Bloody Remote — Clean-Room Product & Architecture Spec
 
 ## Overview
 A self-hosted, low-latency PC remote control suite consisting of:

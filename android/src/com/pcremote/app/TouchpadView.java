@@ -34,15 +34,15 @@ public class TouchpadView extends View {
 
     public TouchpadView(Context ctx) {
         super(ctx);
-        bgPaint.setColor(Color.parseColor("#111722"));
-        borderPaint.setColor(Color.parseColor("#242E42"));
+        bgPaint.setColor(UiKit.SURFACE);
+        borderPaint.setColor(UiKit.BORDER);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(dp(1.2f));
-        dotPaint.setColor(Color.parseColor("#1E293B"));
-        textPaint.setColor(Color.parseColor("#64748B"));
+        dotPaint.setColor(UiKit.BORDER);
+        textPaint.setColor(UiKit.MUTED);
         textPaint.setTextSize(dp(13f));
         textPaint.setTextAlign(Paint.Align.CENTER);
-        glowPaint.setColor(Color.parseColor("#333B82F6"));
+        glowPaint.setColor(UiKit.withAlpha(UiKit.ACCENT, 0x33));
     }
 
     public void setListener(Listener l) { this.listener = l; }

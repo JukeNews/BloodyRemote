@@ -211,7 +211,7 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
         if rid == ROUTE_HEALTH {
             return http.Response.json(200u16, HealthResp {
                 ok: true,
-                name: "PC Remote",
+                name: "Bloody Remote",
                 hostname: get_hostname(),
                 version: "1.0.0",
                 screen_width: Win32Input.screen_width(),
@@ -342,7 +342,7 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
         provide { Win32Input } {
             let _ = Win32Input.start_udp_services(port)
             let host = get_hostname()
-            std.sys.Stdio.write_out("PC Remote Server v1.0.0 (Blood) — ${host}\n")?
+            std.sys.Stdio.write_out("Bloody Remote Server v1.1.0 (Blood) — ${host}\n")?
             std.sys.Stdio.write_out("HTTP/PWA:      http://0.0.0.0:${port}\n")?
             std.sys.Stdio.write_out("LAN Discovery: UDP 9521 | Fast Input: UDP 9522\n")?
             std.sys.Stdio.write_out("Pairing PIN:   ${pin}\n")?

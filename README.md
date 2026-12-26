@@ -1,4 +1,4 @@
-# PC Remote
+# Bloody Remote
 
 A lightweight, self-hosted PC remote control suite built for speed, zero bloat, and full local-network privacy.
 
@@ -41,7 +41,7 @@ Requires Android SDK Platform 35 + Build-Tools 35.0.0 and JDK 17+:
 ```powershell
 cd android
 .\build_apk.ps1
-adb install -r pc-remote-debug.apk
+adb install -r bloody-remote-debug.apk
 ```
 
 ## Security Model
@@ -51,7 +51,7 @@ adb install -r pc-remote-debug.apk
 
 ## Support
 
-If you find PC Remote useful and want to support general open-source development, voluntary tips are welcome on [Ko-fi](https://ko-fi.com/jukenews). Support is completely optional and never required to use any feature.
+If you find Bloody Remote useful and want to support general open-source development, voluntary tips are welcome on [Ko-fi](https://ko-fi.com/jukenews). Support is completely optional and never required to use any feature.
 
 ## License
 

@@ -15,7 +15,7 @@
         android:text="Play"
         android:textSize="12sp"
         android:textAllCaps="false"
-        android:textColor="#FFF1F5F9"
+        android:textColor="#FFF8EDEE"
         android:background="@drawable/widget_btn" />
 
     <Button
@@ -27,7 +27,7 @@
         android:text="Mute"
         android:textSize="12sp"
         android:textAllCaps="false"
-        android:textColor="#FFF1F5F9"
+        android:textColor="#FFF8EDEE"
         android:background="@drawable/widget_btn" />
 
     <Button
@@ -39,7 +39,7 @@
         android:text="Vol+"
         android:textSize="12sp"
         android:textAllCaps="false"
-        android:textColor="#FF60A5FA"
+        android:textColor="#FFFF6B76"
         android:background="@drawable/widget_btn" />
 
     <Button
