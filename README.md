@@ -6,7 +6,7 @@
 
 A lightweight, self-hosted, cross-platform PC remote control suite for **Windows, macOS, Linux, and Raspberry Pi**, with native **Android**, **iOS (SwiftUI)**, and **Web PWA** clients.
 
-<video src="https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-trailer.mp4" controls width="100%"></video>
+https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
 
 *Launch trailer (`1280×720 @ 60 FPS`) — every frame, vector glyph, droplet, wet-floor reflection, and 48 kHz stereo sound effect is rendered 100% in pure Blood. ([Direct MP4 download](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-trailer.mp4))*
 
