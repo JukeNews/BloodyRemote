@@ -178,6 +178,7 @@ __declspec(dllimport) HGLOBAL __stdcall GlobalAlloc(UINT uFlags, size_t dwBytes)
 __declspec(dllimport) void* __stdcall GlobalLock(HGLOBAL hMem);
 __declspec(dllimport) BOOL __stdcall GlobalUnlock(HGLOBAL hMem);
 __declspec(dllimport) BOOL __stdcall GetComputerNameA(char* lpBuffer, DWORD* nSize);
+__declspec(dllimport) DWORD __stdcall GetEnvironmentVariableA(const char* lpName, char* lpBuffer, DWORD nSize);
 __declspec(dllimport) HANDLE __stdcall CreateThread(void* lpSec, size_t dwStack, LPTHREAD_START_ROUTINE lpStart, void* lpParam, DWORD dwFlags, DWORD* lpTid);
 __declspec(dllimport) int __stdcall WSAStartup(WORD wVersionRequested, WIN_WSADATA* lpWSAData);
 __declspec(dllimport) SOCKET __stdcall socket(int af, int type, int protocol);
@@ -453,6 +454,21 @@ int32_t pcr_hostname(uint8_t* out_utf8, int32_t max_len) {
     return (int32_t)sz;
 }
 
+int32_t pcr_platform_id(uint8_t* out_utf8, int32_t max_len) {
+    const char* s = "windows";
+    int32_t n = 7;
+    if (!out_utf8 || max_len <= n) return 0;
+    for (int32_t i = 0; i < n; i++) out_utf8[i] = (uint8_t)s[i];
+    return n;
+}
+
+int32_t pcr_home_dir(uint8_t* out_utf8, int32_t max_len) {
+    if (!out_utf8 || max_len <= 1) return 0;
+    DWORD n = GetEnvironmentVariableA("USERPROFILE", (char*)out_utf8, (DWORD)(max_len - 1));
+    if (n == 0 || n >= (DWORD)(max_len - 1)) return 0;
+    return (int32_t)n;
+}
+
 // UDP Discovery (port 9521) + Sub-1ms Authenticated UDP Input Fast-Path (port 9522)
 #define MAX_UDP_TOKENS 32
 static char g_udp_tokens[MAX_UDP_TOKENS][65];
@@ -547,7 +563,7 @@ static DWORD __stdcall discovery_thread(void* param) {
             append_str(reply, &p, sizeof(reply), host);
             append_str(reply, &p, sizeof(reply), "\",\"port\":");
             append_u32(reply, &p, sizeof(reply), (uint32_t)g_http_port);
-            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.1.0\"}");
+            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.2.0\",\"platform\":\"windows\"}");
             sendto(s, reply, (int)cstr_len(reply), 0, &from, fromlen);
         }
     }

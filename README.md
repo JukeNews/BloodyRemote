@@ -1,47 +1,64 @@
 # Bloody Remote
 
-A lightweight, self-hosted PC remote control suite built for speed, zero bloat, and full local-network privacy.
+A lightweight, self-hosted, cross-platform PC remote control suite for **Windows, macOS, Linux, and Raspberry Pi**, with native **Android**, **iOS (SwiftUI)**, and **Web PWA** clients.
 
 ## Architecture
 
-1. **Windows PC Server (`server/`)** — Written in native **Blood (`v0.0.23`)** with a zero-dependency Win32 C FFI shim:
-   - Single native x64 executable (`pc-remote-server.exe`)
-   - **LAN Auto-Discovery** (UDP `9521`) — zero IP typing on Wi-Fi
-   - **Sub-1ms Authenticated UDP Input Fast-Path** (UDP `9522`) — silky-smooth trackpad movement, clicks, and two-finger scroll
-   - **HTTP + Mobile Web/PWA Manager** (TCP `9520`) — instant fallback for any browser, iOS, or guest device
-   - **6-digit PIN Pairing** with SHA-256 hashed device tokens
-   - **12 Built-in Remotes**: Touchpad & Keyboard, Media & Volume, YouTube & Video, Spotify & Music, Power & System, File Manager, Screen Mirror, Browser, Presentation, Shortcuts & Macros, Numpad, and App Launcher
-   - **Live Screen Mirroring**: Win32 GDI desktop capture encoded via Blood's SIMD `image.jpeg_encode_420` with direct tap-to-click coordinate mapping
-   - **Bidirectional PC Clipboard Sync** (`GET`/`POST /api/clipboard`)
+1. **Cross-Platform Host Server (`server/`)** — Written in native **Blood (`v0.0.23`)** with thin per-OS C/Obj-C FFI shims:
+   - **Windows (`c/win32_input.c`, `c/win32_tray.c`)**: `SendInput`, GDI desktop capture, `GetCursorInfo` I-beam detection, native `Shell_NotifyIconW` system tray (headless `-Wl,/SUBSYSTEM:WINDOWS`), `%LOCALAPPDATA%\PC Remote\server.log`.
+   - **macOS (`c/macos_input.m`, `c/macos_tray.m`)**: `CoreGraphics` `CGEvent` + `CGDisplayCreateImage`, `NSCursor` I-beam detection, `NSPasteboard`, native `NSStatusBar` menu bar tray, `~/Library/Logs/BloodyRemote/server.log`.
+   - **Linux & Raspberry Pi (`c/linux_input.c`, `c/linux_tray.c`)**: Zero compile-time X11/GTK dev deps! Uses `/dev/uinput` (works on **Wayland / Pi OS Bookworm `labwc`** and X11) with `dlopen` X11/XTest fallback, X11 `XGetImage` + Wayland `grim` screen capture, `dlopen` Ayatana AppIndicator tray, and `--no-tray` headless/`systemd` mode.
+   - **Shared Protocol**:
+     - **LAN Auto-Discovery** (UDP `9521`) — broadcasts hostname, port, and OS platform
+     - **Sub-1ms Authenticated UDP Input Fast-Path** (UDP `9522`)
+     - **HTTP + Installable Mobile Web PWA** (TCP `9520`) — instant zero-install client for iOS, Android, and desktop browsers
+     - **6-digit PIN Pairing** with SHA-256 hashed device tokens
+     - **Live Screen Mirroring**: Dynamic `?w=1280&q=72` JPEG capture + `is_text_cursor` metadata for Auto-KB
+     - **12 Built-in Remotes** + **Bidirectional Clipboard Sync** + **Cross-Platform File Browser**
 
-2. **Native Android App (`android/`)** — 100% native Android client (no WebView):
-   - Auto-discovers PCs on your LAN via UDP broadcast
-   - Custom `TouchpadView` streaming deltas over UDP `9522` (1-finger move/tap/double-tap, 2-finger scroll & right-click, haptic feedback)
-   - Physical phone volume buttons control PC volume directly
-   - Dynamic renderer for all server remotes, native File Manager, and live Screen Mirroring viewer
-   - **Wake-on-LAN** magic packet sender
-   - **IR Blaster** (`ConsumerIrManager`), **NFC Tag Triggers** (NDEF read/write), **Voice Commands** (`RecognizerIntent`), **Home Screen Widget**, and **Launcher Quick Actions**
+2. **Native Android Client (`android/`)** — 100% native Android (no WebView):
+   - Auto-discovers Windows/Mac/Linux/Pi hosts on LAN via UDP `9521`
+   - Sub-1ms UDP trackpad, physical volume-rocker PC volume control
+   - Fullscreen interactive `ScreenMirrorView` (`1.0×`–`5.0×` pinch-zoom, inverse-matrix tap/double-tap/long-press, collapsible HUD pill, `Auto-KB`)
+   - Wake-on-LAN, IR Blaster, NFC Tag Triggers, Voice Commands, Home Screen Widget, and Launcher Shortcuts
+
+3. **Native iOS Client (`ios/`)** — SwiftUI (iOS 16+) + Web PWA fallback:
+   - **Instant zero-install option:** Open `http://<host-ip>:9520` in Safari → Share → **Add to Home Screen** (includes fullscreen mirror + `Auto-KB`).
+   - **Native SwiftUI app (`ios/`):** `Network.framework` UDP 9521 discovery + UDP 9522 fast trackpad + Wake-on-LAN, native `ScreenMirrorView` pinch-zoom & `Auto-KB`, Remotes, Files, and Power. Generate the Xcode project with `cd ios && xcodegen generate`.
 
 ## Quick Start
 
-### 1. Build & Run the Windows Server
-Requires Blood `v0.0.23` and Visual Studio Build Tools (`vcvars64.bat`):
+### Windows Server
 ```cmd
 cd server
 build.cmd
 pc-remote-server.exe
 ```
-The server prints your 6-digit pairing PIN and binds:
-- HTTP / Web PWA: `http://0.0.0.0:9520` (override with `--port <N>`)
-- LAN Discovery: `UDP 9521`
-- Fast Trackpad Input: `UDP 9522`
 
-### 2. Build & Install the Android APK
-Requires Android SDK Platform 35 + Build-Tools 35.0.0 and JDK 17+:
+### macOS / Linux / Raspberry Pi Server
+```bash
+cd server
+chmod +x build-unix.sh packaging/install-pi.sh
+./build-unix.sh
+# Optional on Raspberry Pi / Linux for non-root /dev/uinput + systemd service:
+./packaging/install-pi.sh
+# Run headless (e.g. Raspberry Pi):
+./bloody-remote-linux-aarch64 --no-tray
+```
+
+### Android APK
 ```powershell
 cd android
 .\build_apk.ps1
 adb install -r bloody-remote-debug.apk
+```
+
+### iOS Native App (Xcode on macOS)
+```bash
+cd ios
+brew install xcodegen
+xcodegen generate
+open BloodyRemote.xcodeproj
 ```
 
 ## Security Model

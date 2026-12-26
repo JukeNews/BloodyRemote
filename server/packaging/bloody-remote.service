@@ -1,0 +1,13 @@
+[Unit]
+Description=Bloody Remote Server (Cross-Platform LAN Remote)
+After=network-online.target graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=@WORKDIR@
+ExecStart=@WORKDIR@/bloody-remote-linux-aarch64 --no-tray
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

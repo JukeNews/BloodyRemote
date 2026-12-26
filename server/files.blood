@@ -21,22 +21,38 @@ pub struct OpenFileReq {
 }
 
 pub fn list_drives() -> Vec<FileEntry> needs { Win32Input } {
-    let mask = Win32Input.logical_drives()
-    let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let plat = get_platform_id()
     let out = Vec.new<FileEntry>()
-    let i = 0u64
-    while i < 26u64 {
-        let bit = 1u32 << i.to_u32()
-        if (mask & bit) != 0u32 {
-            let ch = letters[i..(i + 1u64)]
-            let drive = "${ch}:\\"
-            out.push(FileEntry {
-                name: drive.clone(),
-                path: move drive,
-                is_dir: true,
-            })
+    if plat == "windows" {
+        let mask = Win32Input.logical_drives()
+        let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        let i = 0u64
+        while i < 26u64 {
+            let bit = 1u32 << i.to_u32()
+            if (mask & bit) != 0u32 {
+                let ch = letters[i..(i + 1u64)]
+                let drive = "${ch}:\\"
+                out.push(FileEntry {
+                    name: drive.clone(),
+                    path: move drive,
+                    is_dir: true,
+                })
+            }
+            i = i + 1u64
         }
-        i = i + 1u64
+        return out
+    }
+
+    let home = get_home_dir()
+    if !home.is_empty() && home != "/" {
+        out.push(FileEntry { name: "Home (${home})", path: move home, is_dir: true })
+    }
+    out.push(FileEntry { name: "/ (Root)", path: "/", is_dir: true })
+    if plat == "macos" {
+        out.push(FileEntry { name: "/Volumes", path: "/Volumes", is_dir: true })
+    } else {
+        out.push(FileEntry { name: "/mnt", path: "/mnt", is_dir: true })
+        out.push(FileEntry { name: "/media", path: "/media", is_dir: true })
     }
     out
 }
@@ -57,11 +73,13 @@ pub fn list_directory(dir_path: str) -> FilesResp needs { std.sys.Fs, Win32Input
         entries: [],
     } }
 
+    let is_win = get_platform_id() == "windows"
+    let default_sep = if is_win { "\\" } else { "/" }
     let entries = Vec.new<FileEntry>()
     let i = 0u64
     while i < raw.len() {
         let item = raw[i]
-        let sep = if dir_path.ends_with("\\") || dir_path.ends_with("/") { "" } else { "\\" }
+        let sep = if dir_path.ends_with("\\") || dir_path.ends_with("/") { "" } else { default_sep }
         let full = "${dir_path}${sep}${item.name}"
         let is_dir = item.kind == std.sys.FileKind.Dir
         entries.push(FileEntry {

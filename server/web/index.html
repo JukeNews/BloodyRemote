@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0B0D12" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/favicon.ico" />
 <link rel="apple-touch-icon" href="/assets/tray_icon.png" />
 <title>Bloody Remote</title>
@@ -62,7 +64,7 @@
       <div id="status" class="sub">Connecting...</div>
     </div>
   </div>
-  <span class="pill">v1.1</span>
+  <span class="pill">v1.2</span>
 </header>
 
 <main>
@@ -132,10 +134,35 @@
       <div class="row" style="margin-bottom:10px;">
         <button id="screen-toggle" class="btn primary sm" onclick="toggleScreen()">Start Mirror</button>
         <button class="btn sm" onclick="refreshScreenOnce()">Snapshot</button>
+        <button class="btn sm" onclick="openFsScreen()">Fullscreen</button>
       </div>
       <img id="screen-img" alt="Desktop Mirror" onclick="screenClick(event)" />
     </div>
   </section>
+
+  <div id="fs-screen" class="hidden" style="position:fixed;inset:0;z-index:100;background:#000;touch-action:none;overflow:hidden;">
+    <img id="fs-img" alt="Desktop Mirror" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center center;" onclick="fsScreenClick(event)" />
+    <div style="position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:6px;background:rgba(11,13,18,.88);border:1px solid rgba(225,29,72,.7);padding:5px 8px;border-radius:999px;z-index:102;">
+      <button class="btn sm" style="width:auto;padding:6px 10px;" onclick="toggleFsKb()">⌨</button>
+      <button id="fs-autokb" class="btn primary sm" style="width:auto;padding:6px 10px;" onclick="toggleFsAutoKb()">Auto-KB</button>
+      <button id="fs-rclick" class="btn sm" style="width:auto;padding:6px 10px;" onclick="toggleFsRClick()">R-Click</button>
+      <button class="btn sm" style="width:auto;padding:6px 10px;" onclick="resetFsZoom()">1:1</button>
+      <button class="btn danger sm" style="width:auto;padding:6px 10px;" onclick="closeFsScreen()">✕</button>
+    </div>
+    <div id="fs-kb" class="hidden" style="position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));background:rgba(19,22,30,.96);border:1px solid rgba(225,29,72,.7);border-radius:14px;padding:8px;z-index:102;">
+      <div class="row">
+        <input id="fs-kb-in" type="text" placeholder="Type to PC..." onkeydown="if(event.key==='Enter')sendFsText()" />
+        <button class="btn primary sm" style="flex:0 0 72px;" onclick="sendFsText()">Send</button>
+      </div>
+      <div class="row">
+        <button class="btn sm" onclick="sendKey('backspace')">⌫</button>
+        <button class="btn sm" onclick="sendKey('enter')">↵</button>
+        <button class="btn sm" onclick="sendKey('esc')">Esc</button>
+        <button class="btn sm" onclick="sendKey('tab')">Tab</button>
+        <button class="btn sm" onclick="runRemoteAction('pwa','combo:ctrl+v')">Ctrl+V</button>
+      </div>
+    </div>
+  </div>
 
   <section id="tab-power" class="hidden">
     <div class="card">
@@ -326,13 +353,52 @@ async function loadFiles(path) {
 function filesUp() { loadFiles(curParent); }
 async function openFile(path) { haptic(); await api('/api/files/open', { path }); }
 
+let fsZoom = 1, fsPanX = 0, fsPanY = 0, fsAutoKb = true, fsRightClick = false;
+
 function refreshScreenOnce() {
-  document.getElementById('screen-img').src = `/api/screen/frame?w=1280&q=72&token=${encodeURIComponent(token)}&t=${Date.now()}`;
+  const url = `/api/screen/frame?w=1280&q=72&token=${encodeURIComponent(token)}&t=${Date.now()}`;
+  document.getElementById('screen-img').src = url;
+  if (!document.getElementById('fs-screen').classList.contains('hidden')) {
+    document.getElementById('fs-img').src = url;
+  }
 }
 function toggleScreen() {
   const btn = document.getElementById('screen-toggle');
   if (screenTimer) { clearInterval(screenTimer); screenTimer = null; btn.textContent = 'Start Mirror'; }
-  else { refreshScreenOnce(); screenTimer = setInterval(refreshScreenOnce, 220); btn.textContent = 'Stop Mirror'; }
+  else { refreshScreenOnce(); screenTimer = setInterval(refreshScreenOnce, 200); btn.textContent = 'Stop Mirror'; }
+}
+function openFsScreen() {
+  document.getElementById('fs-screen').classList.remove('hidden');
+  if (!screenTimer) toggleScreen(); else refreshScreenOnce();
+}
+function closeFsScreen() {
+  document.getElementById('fs-screen').classList.add('hidden');
+  document.getElementById('fs-kb').classList.add('hidden');
+}
+function toggleFsKb(force) {
+  const el = document.getElementById('fs-kb');
+  const show = force !== undefined ? force : el.classList.contains('hidden');
+  el.classList.toggle('hidden', !show);
+  if (show) document.getElementById('fs-kb-in').focus();
+}
+function toggleFsAutoKb() {
+  fsAutoKb = !fsAutoKb;
+  document.getElementById('fs-autokb').classList.toggle('primary', fsAutoKb);
+}
+function toggleFsRClick() {
+  fsRightClick = !fsRightClick;
+  document.getElementById('fs-rclick').classList.toggle('primary', fsRightClick);
+}
+function resetFsZoom() {
+  fsZoom = 1; fsPanX = 0; fsPanY = 0;
+  document.getElementById('fs-img').style.transform = '';
+}
+async function sendFsText() {
+  const el = document.getElementById('fs-kb-in');
+  if (!el.value) return;
+  haptic();
+  await api('/api/input/text', { text: el.value });
+  el.value = '';
 }
 async function screenClick(e) {
   const img = e.target, rect = img.getBoundingClientRect();
@@ -342,6 +408,28 @@ async function screenClick(e) {
   await api('/api/input/mouse/abs', { x, y, button: 0 });
   setTimeout(refreshScreenOnce, 120);
 }
+async function fsScreenClick(e) {
+  const img = e.target, rect = img.getBoundingClientRect();
+  const natRatio = (img.naturalWidth || screenW) / (img.naturalHeight || screenH);
+  const boxRatio = rect.width / rect.height;
+  let dw = rect.width, dh = rect.height, ox = rect.left, oy = rect.top;
+  if (boxRatio > natRatio) { dw = rect.height * natRatio; ox += (rect.width - dw) / 2; }
+  else { dh = rect.width / natRatio; oy += (rect.height - dh) / 2; }
+  const nx = (e.clientX - ox) / dw, ny = (e.clientY - oy) / dh;
+  if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+  const x = Math.round(nx * screenW), y = Math.round(ny * screenH);
+  haptic();
+  await api('/api/input/mouse/abs', { x, y, button: fsRightClick ? 1 : 0 });
+  setTimeout(refreshScreenOnce, 120);
+  if (fsAutoKb && !fsRightClick) {
+    setTimeout(async () => {
+      try {
+        const m = await api('/api/screen/meta', undefined, 'GET');
+        if (m.is_text_cursor) toggleFsKb(true);
+      } catch (_) {}
+    }, 140);
+  }
+}
 
 (async () => {
   try {
@@ -349,7 +437,8 @@ async function screenClick(e) {
     screenW = h.screen_width || 1920; screenH = h.screen_height || 1200;
     if (h.hostname) document.getElementById('pc-name').textContent = h.hostname;
     document.getElementById('dot').classList.add('ok');
-    document.getElementById('status').textContent = `Online · ${screenW}×${screenH}` + (h.paused ? ' · Paused' : '');
+    const plat = h.platform ? ` · ${h.platform}` : '';
+    document.getElementById('status').textContent = `Online${plat} · ${screenW}×${screenH}` + (h.paused ? ' · Paused' : '');
     if (token) { try { await api('/api/remotes', undefined, 'GET'); showApp(); } catch { showPair(); } }
     else { showPair(); }
   } catch { document.getElementById('status').textContent = 'Offline'; }

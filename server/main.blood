@@ -18,11 +18,24 @@ priv fn resolve_port() -> u16 needs { std.sys.Env } {
     DEFAULT_PORT
 }
 
+priv fn has_flag(flag: str) -> bool needs { std.sys.Env } {
+    let args = std.os.args()
+    let i = 0u64
+    while i < args.len() {
+        if args[i] == flag {
+            return true
+        }
+        i = i + 1u64
+    }
+    false
+}
+
 @derive(std.Json)
 pub struct HealthResp {
     pub ok: bool
     pub name: str
     pub hostname: str
+    pub platform: str
     pub version: str
     pub screen_width: i32
     pub screen_height: i32
@@ -130,6 +143,7 @@ const ROUTE_CLIPBOARD_GET: u32 = 17u32
 const ROUTE_CLIPBOARD_SET: u32 = 18u32
 const ROUTE_TRAY_ICON: u32 = 19u32
 const ROUTE_FAVICON: u32 = 20u32
+const ROUTE_MANIFEST: u32 = 21u32
 
 pub service ServerState {
     fn check_token(token: str) -> bool
@@ -239,6 +253,7 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
         b.add(http.Method.Post, "/api/clipboard", ROUTE_CLIPBOARD_SET)?
         b.add(http.Method.Get, "/assets/tray_icon.png", ROUTE_TRAY_ICON)?
         b.add(http.Method.Get, "/favicon.ico", ROUTE_FAVICON)?
+        b.add(http.Method.Get, "/manifest.webmanifest", ROUTE_MANIFEST)?
     }
 
     fn handle(mut req: http.Request) -> http.Response {
@@ -264,6 +279,13 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
                 Option.None => return http.Response.text(404u16, "favicon not found"),
             }
         }
+        if rid == ROUTE_MANIFEST {
+            let mf: Option<str> = try { Option.Some(std.sys.Fs.read_text("web/manifest.webmanifest")?) } catch { std.sys.IoError { .. } => Option<str>.None, std.Malformed { .. } => Option<str>.None }
+            match mf {
+                Option.Some(txt) => return http.Response.text(200u16, move txt).with_content_type("application/manifest+json; charset=utf-8"),
+                Option.None => return http.Response.text(404u16, "manifest not found"),
+            }
+        }
         if rid == ROUTE_HEALTH {
             let active = ServerState.active_count()
             let _ = Win32Input.tray_set_stats(active, ServerState.total_paired())
@@ -271,7 +293,8 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
                 ok: true,
                 name: "Bloody Remote",
                 hostname: get_hostname(),
-                version: "1.1.0",
+                platform: get_platform_id(),
+                version: "1.2.0",
                 screen_width: Win32Input.screen_width(),
                 screen_height: Win32Input.screen_height(),
                 udp_port: 9522u16,
@@ -412,16 +435,20 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
 pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
     provide { std.sys.Host } {
         let port = resolve_port()
+        let no_tray = has_flag("--no-tray")
         let pin_num = std.rand.below(1_000_000u64)?
         let pin = format_pin(pin_num)
 
         provide { Win32Input } {
             let _ = Win32Input.start_udp_services(port)
-            let _ = tray_start(port, pin)
+            if !no_tray {
+                let _ = tray_start(port, pin)
+            }
             let host = get_hostname()
+            let plat = get_platform_id()
             let lan_ip = get_lan_ip()
 
-            let _ = log_line("=== Bloody Remote Server v1.1.0 (Blood) - ${host} ===")
+            let _ = log_line("=== Bloody Remote Server v1.2.0 (${plat}) - ${host} ===")
             let _ = log_line("HTTP/PWA:      http://${lan_ip}:${port} (listening on 0.0.0.0:${port})")
             let _ = log_line("LAN Discovery: UDP 9521 | Fast Input: UDP 9522")
             let _ = log_line("Pairing PIN:   ${pin}")

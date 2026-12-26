@@ -26,6 +26,8 @@ pub extern service Win32Input {
     fn tray_set_stats(active_conns: i32, total_paired: i32) -> i32 = "pcr_tray_set_stats";
     fn log_line_bytes(msg: [u8]) -> i32 = "pcr_log_line";
     fn lan_ip_bytes(@ptr mut out_utf8: [u8], max_len: i32) -> i32 = "pcr_lan_ip";
+    fn platform_id_bytes(@ptr mut out_utf8: [u8], max_len: i32) -> i32 = "pcr_platform_id";
+    fn home_dir_bytes(@ptr mut out_utf8: [u8], max_len: i32) -> i32 = "pcr_home_dir";
 }
 
 pub fn tray_start(port: u16, pin: str) -> i32 needs { Win32Input } {
@@ -46,6 +48,30 @@ pub fn get_lan_ip() -> str needs { Win32Input } {
     let slice = buf.items.slice(0u64, n.to_u64())
     let res = try std.text.from_utf8_slice(slice)
     res.ok() ?? "127.0.0.1"
+}
+
+pub fn get_platform_id() -> str needs { Win32Input } {
+    let cap = 32u64
+    let buf = Vec.filled<u8>(cap, 0u8)
+    let n = Win32Input.platform_id_bytes(mut buf.items.slice_mut(0u64, cap), cap.to_i32())
+    if n <= 0i32 {
+        return "windows"
+    }
+    let slice = buf.items.slice(0u64, n.to_u64())
+    let res = try std.text.from_utf8_slice(slice)
+    res.ok() ?? "windows"
+}
+
+pub fn get_home_dir() -> str needs { Win32Input } {
+    let cap = 512u64
+    let buf = Vec.filled<u8>(cap, 0u8)
+    let n = Win32Input.home_dir_bytes(mut buf.items.slice_mut(0u64, cap), cap.to_i32())
+    if n <= 0i32 {
+        return "/"
+    }
+    let slice = buf.items.slice(0u64, n.to_u64())
+    let res = try std.text.from_utf8_slice(slice)
+    res.ok() ?? "/"
 }
 
 pub fn shell_open(target: str) -> i32 needs { Win32Input } {
