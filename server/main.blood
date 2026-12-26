@@ -1,6 +1,7 @@
 namespace pc_remote
 
 pub const DEFAULT_PORT: u16 = 9520u16
+const ACTIVE_WINDOW_NS: u64 = 60_000_000_000u64
 
 priv fn resolve_port() -> u16 needs { std.sys.Env } {
     let args = std.os.args()
@@ -27,6 +28,8 @@ pub struct HealthResp {
     pub screen_height: i32
     pub udp_port: u16
     pub auth_required: bool
+    pub paused: bool
+    pub active_connections: i32
 }
 
 @derive(std.Json)
@@ -125,16 +128,21 @@ const ROUTE_SCREEN_FRAME: u32 = 15u32
 const ROUTE_SCREEN_META: u32 = 16u32
 const ROUTE_CLIPBOARD_GET: u32 = 17u32
 const ROUTE_CLIPBOARD_SET: u32 = 18u32
+const ROUTE_TRAY_ICON: u32 = 19u32
+const ROUTE_FAVICON: u32 = 20u32
 
 pub service ServerState {
     fn check_token(token: str) -> bool
     fn pair_device(pin: str, device: str) -> Option<str>
+    fn active_count() -> i32
+    fn total_paired() -> i32
 }
 
 pub layer LiveServerState(auth: std.sync.Shared<std.sync.Mutex<AuthState>>): ServerState needs { std.sys.Clock } {
     fn check_token(token: str) -> bool {
+        let now = std.perf.now_ns()
         auth.with_mutex(|mut st: AuthState| -> bool {
-            st.verify(token)
+            st.verify(token, now)
         })
     }
 
@@ -144,33 +152,65 @@ pub layer LiveServerState(auth: std.sync.Shared<std.sync.Mutex<AuthState>>): Ser
             st.pair(pin, device, salt)
         })
     }
+
+    fn active_count() -> i32 {
+        let now = std.perf.now_ns()
+        auth.with_mutex(|mut st: AuthState| -> i32 {
+            st.active_count(now, ACTIVE_WINDOW_NS)
+        })
+    }
+
+    fn total_paired() -> i32 {
+        auth.with_mutex(|mut st: AuthState| -> i32 {
+            st.total_paired()
+        })
+    }
 }
 
 priv fn json_err(status: u16, move msg: str) -> http.Response {
     http.Response.json(status, ErrResp { ok: false, error: move msg })
 }
 
-priv fn query_token(req: http.Request) -> Option<str> {
+priv fn query_param(req: http.Request, key: str) -> Option<str> {
     let q = try { std.text.from_utf8_slice(req.query())? } catch { std.Malformed { .. } => return Option<str>.None }
+    let prefix = "${key}="
     let parts = q.split("&")
     let i = 0u64
     while i < parts.len() {
-        if parts[i].starts_with("token=") {
-            return Option.Some(parts[i][6u64..parts[i].len()].clone())
+        if parts[i].starts_with(prefix) {
+            return Option.Some(parts[i][prefix.len()..parts[i].len()].clone())
         }
         i = i + 1u64
     }
     Option<str>.None
 }
 
-priv fn require_auth(req: http.Request) -> bool needs { ServerState } {
-    match req.bearer() {
+priv fn query_u64(req: http.Request, key: str, fallback: u64) -> u64 {
+    match query_param(req, key) {
+        Option.Some(raw) => {
+            let v = try { std.num.parse_u64(raw)? } catch { std.Malformed { .. } => fallback, std.Overflow { .. } => fallback }
+            v
+        }
+        Option.None => fallback,
+    }
+}
+
+priv fn clamp_i32(v: i32, lo: i32, hi: i32) -> i32 {
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+priv fn require_auth(req: http.Request) -> bool needs { ServerState, Win32Input } {
+    let ok = match req.bearer() {
         Option.Some(tok) => ServerState.check_token(tok),
-        Option.None => match query_token(req) {
+        Option.None => match query_param(req, "token") {
             Option.Some(tok) => ServerState.check_token(tok),
             Option.None => false,
         },
     }
+    if ok {
+        let _ = Win32Input.tray_set_stats(ServerState.active_count(), ServerState.total_paired())
+    }
+    ok
 }
 
 priv fn body_str(req: http.Request) -> Option<str> {
@@ -197,6 +237,8 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
         b.add(http.Method.Get, "/api/screen/meta", ROUTE_SCREEN_META)?
         b.add(http.Method.Get, "/api/clipboard", ROUTE_CLIPBOARD_GET)?
         b.add(http.Method.Post, "/api/clipboard", ROUTE_CLIPBOARD_SET)?
+        b.add(http.Method.Get, "/assets/tray_icon.png", ROUTE_TRAY_ICON)?
+        b.add(http.Method.Get, "/favicon.ico", ROUTE_FAVICON)?
     }
 
     fn handle(mut req: http.Request) -> http.Response {
@@ -208,16 +250,34 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
                 Option.None => return http.Response.text(404u16, "web/index.html not found"),
             }
         }
+        if rid == ROUTE_TRAY_ICON {
+            let png: Option<Vec<u8>> = try { Option.Some(std.sys.Fs.read("assets/tray_icon.png")?) } catch { std.sys.IoError { .. } => Option<Vec<u8>>.None }
+            match png {
+                Option.Some(data) => return http.Response.bytes(200u16, move data).with_content_type("image/png"),
+                Option.None => return http.Response.text(404u16, "icon not found"),
+            }
+        }
+        if rid == ROUTE_FAVICON {
+            let ico: Option<Vec<u8>> = try { Option.Some(std.sys.Fs.read("assets/tray_icon.ico")?) } catch { std.sys.IoError { .. } => Option<Vec<u8>>.None }
+            match ico {
+                Option.Some(data) => return http.Response.bytes(200u16, move data).with_content_type("image/x-icon"),
+                Option.None => return http.Response.text(404u16, "favicon not found"),
+            }
+        }
         if rid == ROUTE_HEALTH {
+            let active = ServerState.active_count()
+            let _ = Win32Input.tray_set_stats(active, ServerState.total_paired())
             return http.Response.json(200u16, HealthResp {
                 ok: true,
                 name: "Bloody Remote",
                 hostname: get_hostname(),
-                version: "1.0.0",
+                version: "1.1.0",
                 screen_width: Win32Input.screen_width(),
                 screen_height: Win32Input.screen_height(),
                 udp_port: 9522u16,
                 auth_required: true,
+                paused: Win32Input.is_paused() != 0i32,
+                active_connections: active,
             })
         }
 
@@ -227,9 +287,16 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
             match ServerState.pair_device(parsed.pin, parsed.device) {
                 Option.Some(tok) => {
                     let _ = register_udp_token(tok)
+                    let active = ServerState.active_count()
+                    let total = ServerState.total_paired()
+                    let _ = Win32Input.tray_set_stats(active, total)
+                    let _ = log_line("Paired device: ${parsed.device} (active=${active}, total=${total})")
                     return http.Response.json(200u16, PairResp { ok: true, token: move tok, udp_port: 9522u16 })
                 }
-                Option.None => return json_err(401u16, "invalid pin"),
+                Option.None => {
+                    let _ = log_line("Rejected invalid PIN attempt from device: ${parsed.device}")
+                    return json_err(401u16, "invalid pin")
+                }
             }
         }
 
@@ -247,10 +314,15 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
                 height: Win32Input.screen_height(),
                 cursor_x: Win32Input.cursor_x(),
                 cursor_y: Win32Input.cursor_y(),
+                is_text_cursor: Win32Input.is_text_cursor() != 0i32,
             })
         }
         if rid == ROUTE_SCREEN_FRAME {
-            match capture_jpeg(960i32, 65u32) {
+            let w_raw = query_u64(req, "w", 960u64).to_i32()
+            let q_raw = query_u64(req, "q", 65u64).to_i32()
+            let dst_w = clamp_i32(w_raw, 320i32, 1920i32)
+            let quality = clamp_i32(q_raw, 30i32, 95i32).to_u32()
+            match capture_jpeg(dst_w, quality) {
                 Option.Some(jpeg) => return http.Response.bytes(200u16, move jpeg)
                     .with_content_type("image/jpeg")
                     .with_header("Cache-Control", "no-store"),
@@ -259,6 +331,10 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
         }
         if rid == ROUTE_CLIPBOARD_GET {
             return http.Response.json(200u16, ClipboardResp { ok: true, text: get_clipboard_text() })
+        }
+
+        if Win32Input.is_paused() != 0i32 {
+            return json_err(503u16, "server paused")
         }
 
         let Option.Some(raw) = body_str(req) else { return json_err(400u16, "invalid utf8") }
@@ -341,11 +417,14 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
 
         provide { Win32Input } {
             let _ = Win32Input.start_udp_services(port)
+            let _ = tray_start(port, pin)
             let host = get_hostname()
-            std.sys.Stdio.write_out("Bloody Remote Server v1.1.0 (Blood) — ${host}\n")?
-            std.sys.Stdio.write_out("HTTP/PWA:      http://0.0.0.0:${port}\n")?
-            std.sys.Stdio.write_out("LAN Discovery: UDP 9521 | Fast Input: UDP 9522\n")?
-            std.sys.Stdio.write_out("Pairing PIN:   ${pin}\n")?
+            let lan_ip = get_lan_ip()
+
+            let _ = log_line("=== Bloody Remote Server v1.1.0 (Blood) - ${host} ===")
+            let _ = log_line("HTTP/PWA:      http://${lan_ip}:${port} (listening on 0.0.0.0:${port})")
+            let _ = log_line("LAN Discovery: UDP 9521 | Fast Input: UDP 9522")
+            let _ = log_line("Pairing PIN:   ${pin}")
 
             let auth = std.sync.Shared.new_mutex(AuthState.new_with_pin(move pin))
             defer std.sync.Shared.release_mutex(move auth)
@@ -354,8 +433,20 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
             }
             let auth_ref = auth.share()
             defer std.sync.Shared.release_mutex(move auth_ref)
+            let tick_auth = auth.share()
+            defer std.sync.Shared.release_mutex(move tick_auth)
             provide { LiveServerState(auth_ref), PcRemoteApp } {
-                http.serve_with(port, opts, |_ms: u64| -> http.TickAction { http.TickAction.Continue })?
+                http.serve_with(port, opts, |_ms: u64| -> http.TickAction {
+                    let now = std.perf.now_ns()
+                    let active = tick_auth.with_mutex(|mut st: AuthState| -> i32 {
+                        st.active_count(now, ACTIVE_WINDOW_NS)
+                    })
+                    let total = tick_auth.with_mutex(|mut st: AuthState| -> i32 {
+                        st.total_paired()
+                    })
+                    let _ = Win32Input.tray_set_stats(active, total)
+                    http.TickAction.Continue
+                })?
             }
         }
     }

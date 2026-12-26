@@ -6,11 +6,14 @@ import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Build;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.inputmethod.InputMethodManager;
 import android.graphics.Typeface;
 import android.hardware.ConsumerIrManager;
 import android.net.Uri;
@@ -76,17 +79,34 @@ public class MainActivity extends Activity {
     private String curFilePath = "";
     private String curFileParent = "";
 
-    // Screen tab views
-    private ImageView screenView;
+    // Screen tab & fullscreen mirror state
+    private ScreenMirrorView screenView;
+    private ScreenMirrorView fsScreenView;
     private Button screenToggleBtn;
+    private TextView screenZoomBadge;
+    private FrameLayout rootOverlayHost;
+    private View mainChrome;
+    private FrameLayout fsOverlay;
+    private LinearLayout fsHudBar;
+    private Button fsHudToggleBtn;
+    private Button fsKbBtn;
+    private Button fsAutoKbBtn;
+    private Button fsRightClickBtn;
+    private LinearLayout fsKbBar;
+    private EditText fsKbInput;
     private boolean screenStreaming = false;
+    private boolean isFullscreen = false;
+    private boolean hudExpanded = true;
+    private boolean autoKbEnabled = true;
+    private boolean rightClickMode = false;
+    private boolean isLandscape = false;
     private int pcScreenW = 1920, pcScreenH = 1200;
 
     private final Runnable screenPoller = new Runnable() {
         @Override public void run() {
             if (!screenStreaming) return;
             fetchScreenOnce(() -> {
-                if (screenStreaming) ui.postDelayed(screenPoller, 180);
+                if (screenStreaming) ui.postDelayed(screenPoller, isFullscreen ? 140 : 180);
             });
         }
     };
@@ -103,9 +123,13 @@ public class MainActivity extends Activity {
         }
         nfcAdapter = NfcAdapter.getDefaultAdapter(this);
 
+        rootOverlayHost = new FrameLayout(this);
+        rootOverlayHost.setBackgroundColor(UiKit.BG);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(UiKit.BG);
+        mainChrome = root;
 
         View header = buildHeader();
         root.addView(header);
@@ -125,7 +149,16 @@ public class MainActivity extends Activity {
         View nav = buildBottomNav();
         root.addView(nav);
         applyEdgeInsets(root, header, nav);
-        setContentView(root);
+
+        rootOverlayHost.addView(root, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        fsOverlay = buildFullscreenOverlay();
+        fsOverlay.setVisibility(View.GONE);
+        rootOverlayHost.addView(fsOverlay, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        setContentView(rootOverlayHost);
 
         selectTab(0);
         checkConnectionAndLoad();
@@ -196,10 +229,18 @@ public class MainActivity extends Activity {
         int p = UiKit.dp(this, 14f);
         h.setPadding(p, UiKit.dp(this, 18f), p, UiKit.dp(this, 12f));
 
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_blood_wifi);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(UiKit.dp(this, 26f), UiKit.dp(this, 26f));
+        llp.rightMargin = UiKit.dp(this, 8f);
+        logo.setLayoutParams(llp);
+        h.addView(logo);
+
         statusDot = new View(this);
         statusDot.setBackground(UiKit.rounded(this, UiKit.MUTED, 0, 99f));
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(UiKit.dp(this, 10f), UiKit.dp(this, 10f));
-        dlp.rightMargin = UiKit.dp(this, 10f);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(UiKit.dp(this, 9f), UiKit.dp(this, 9f));
+        dlp.rightMargin = UiKit.dp(this, 8f);
         statusDot.setLayoutParams(dlp);
         h.addView(statusDot);
 
@@ -431,35 +472,327 @@ public class MainActivity extends Activity {
 
         screenToggleBtn = UiKit.primaryBtn(this, "Start Live Mirror", v -> toggleScreenStream());
         Button snapBtn = UiKit.btn(this, "Snapshot", v -> fetchScreenOnce(null));
-        wrap.addView(UiKit.row(this, screenToggleBtn, snapBtn));
+        Button fsBtn = UiKit.btn(this, "Fullscreen", v -> enterFullscreenMirror());
+        wrap.addView(UiKit.row(this, screenToggleBtn, snapBtn, fsBtn));
 
+        LinearLayout infoRow = new LinearLayout(this);
+        infoRow.setOrientation(LinearLayout.HORIZONTAL);
+        infoRow.setGravity(Gravity.CENTER_VERTICAL);
+        infoRow.setPadding(0, 0, 0, UiKit.dp(this, 8f));
         TextView hint = new TextView(this);
-        hint.setText("Tap image to click on PC · Long-press to right-click");
+        hint.setText("Pinch 1–5× · Tap click · 2× double · Hold right-click");
         hint.setTextColor(UiKit.MUTED);
-        hint.setTextSize(12f);
-        hint.setPadding(0, 0, 0, UiKit.dp(this, 8f));
-        wrap.addView(hint);
+        hint.setTextSize(11.5f);
+        hint.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        infoRow.addView(hint);
 
-        screenView = new ImageView(this);
+        screenZoomBadge = new TextView(this);
+        screenZoomBadge.setText("1.0×");
+        screenZoomBadge.setTextColor(UiKit.ACCENT);
+        screenZoomBadge.setTextSize(11f);
+        screenZoomBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        screenZoomBadge.setPadding(UiKit.dp(this, 8f), UiKit.dp(this, 2f), UiKit.dp(this, 8f), UiKit.dp(this, 2f));
+        screenZoomBadge.setBackground(UiKit.rounded(this, UiKit.SURFACE2, UiKit.BORDER, 99f));
+        screenZoomBadge.setOnClickListener(v -> screenView.resetZoom());
+        infoRow.addView(screenZoomBadge);
+        wrap.addView(infoRow);
+
+        screenView = new ScreenMirrorView(this);
+        screenView.setPcSize(pcScreenW, pcScreenH);
         screenView.setBackground(UiKit.rounded(this, Color.BLACK, UiKit.BORDER, 12f));
-        screenView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        screenView.setAdjustViewBounds(true);
         screenView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        screenView.setOnTouchListener((v, ev) -> {
-            if (ev.getAction() == MotionEvent.ACTION_UP && screenView.getDrawable() != null) {
-                float vw = screenView.getWidth();
-                float vh = screenView.getHeight();
-                if (vw > 0 && vh > 0) {
-                    int x = Math.round((ev.getX() / vw) * pcScreenW);
-                    int y = Math.round((ev.getY() / vh) * pcScreenH);
-                    PcApi.postAsync(this, "/api/input/mouse/abs", "{\"x\":" + x + ",\"y\":" + y + ",\"button\":0}");
-                    ui.postDelayed(() -> fetchScreenOnce(null), 120);
+        screenView.setListener(new ScreenMirrorView.Listener() {
+            @Override public void onTapPc(int pcX, int pcY, int button, int action) {
+                handleMirrorTap(pcX, pcY, button, action);
+            }
+            @Override public void onZoomChanged(float scale) {
+                if (screenZoomBadge != null) {
+                    screenZoomBadge.setText(String.format(Locale.US, "%.1f×", scale));
                 }
             }
-            return true;
         });
         wrap.addView(screenView);
         return wrap;
+    }
+
+    private FrameLayout buildFullscreenOverlay() {
+        FrameLayout ov = new FrameLayout(this);
+        ov.setBackgroundColor(Color.BLACK);
+
+        fsScreenView = new ScreenMirrorView(this);
+        fsScreenView.setPcSize(pcScreenW, pcScreenH);
+        fsScreenView.setListener(new ScreenMirrorView.Listener() {
+            @Override public void onTapPc(int pcX, int pcY, int button, int action) {
+                handleMirrorTap(pcX, pcY, button, action);
+            }
+            @Override public void onZoomChanged(float scale) {}
+        });
+        ov.addView(fsScreenView, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+
+        // Collapsible floating HUD pill (top-right corner)
+        LinearLayout hudWrap = new LinearLayout(this);
+        hudWrap.setOrientation(LinearLayout.HORIZONTAL);
+        hudWrap.setGravity(Gravity.CENTER_VERTICAL);
+        hudWrap.setBackground(UiKit.rounded(this, Color.argb(215, 11, 13, 18), Color.argb(180, 225, 29, 72), 99f));
+        int hp = UiKit.dp(this, 4f);
+        hudWrap.setPadding(hp, hp, hp, hp);
+
+        fsHudBar = new LinearLayout(this);
+        fsHudBar.setOrientation(LinearLayout.HORIZONTAL);
+        fsHudBar.setGravity(Gravity.CENTER_VERTICAL);
+
+        fsKbBtn = makeHudChip("⌨", false, v -> toggleFsKeyboardBar(null));
+        fsAutoKbBtn = makeHudChip("Auto-KB", autoKbEnabled, v -> {
+            autoKbEnabled = !autoKbEnabled;
+            styleHudChip(fsAutoKbBtn, autoKbEnabled);
+            toast("Auto-KB " + (autoKbEnabled ? "ON" : "OFF"));
+        });
+        fsRightClickBtn = makeHudChip("R-Click", rightClickMode, v -> {
+            rightClickMode = !rightClickMode;
+            if (screenView != null) screenView.setRightClickMode(rightClickMode);
+            if (fsScreenView != null) fsScreenView.setRightClickMode(rightClickMode);
+            styleHudChip(fsRightClickBtn, rightClickMode);
+        });
+        Button resetBtn = makeHudChip("1:1", false, v -> {
+            if (fsScreenView != null) fsScreenView.resetZoom();
+            toast("Zoom reset 1:1");
+        });
+        Button rotateBtn = makeHudChip("Rotate", false, v -> {
+            isLandscape = !isLandscape;
+            setRequestedOrientation(isLandscape
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        });
+        Button exitBtn = makeHudChip("✕", false, v -> exitFullscreenMirror());
+        exitBtn.setTextColor(Color.parseColor("#FDA4AF"));
+
+        fsHudBar.addView(fsKbBtn);
+        fsHudBar.addView(fsAutoKbBtn);
+        fsHudBar.addView(fsRightClickBtn);
+        fsHudBar.addView(resetBtn);
+        fsHudBar.addView(rotateBtn);
+        fsHudBar.addView(exitBtn);
+        hudWrap.addView(fsHudBar);
+
+        fsHudToggleBtn = makeHudChip("▸", true, v -> {
+            hudExpanded = !hudExpanded;
+            fsHudBar.setVisibility(hudExpanded ? View.VISIBLE : View.GONE);
+            fsHudToggleBtn.setText(hudExpanded ? "▸" : "HUD");
+        });
+        hudWrap.addView(fsHudToggleBtn);
+
+        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP | Gravity.END
+        );
+        hlp.topMargin = UiKit.dp(this, 10f);
+        hlp.rightMargin = UiKit.dp(this, 10f);
+        ov.addView(hudWrap, hlp);
+
+        // Floating keyboard / quick-key bar at bottom
+        fsKbBar = new LinearLayout(this);
+        fsKbBar.setOrientation(LinearLayout.VERTICAL);
+        fsKbBar.setVisibility(View.GONE);
+        fsKbBar.setBackground(UiKit.rounded(this, Color.argb(238, 19, 22, 30), Color.argb(180, 225, 29, 72), 14f));
+        int kp = UiKit.dp(this, 8f);
+        fsKbBar.setPadding(kp, kp, kp, kp);
+
+        LinearLayout inputRow = new LinearLayout(this);
+        inputRow.setOrientation(LinearLayout.HORIZONTAL);
+        inputRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams irlp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        irlp.bottomMargin = UiKit.dp(this, 6f);
+        inputRow.setLayoutParams(irlp);
+
+        fsKbInput = new EditText(this);
+        fsKbInput.setHint("Type to PC...");
+        fsKbInput.setHintTextColor(UiKit.MUTED);
+        fsKbInput.setTextColor(Color.WHITE);
+        fsKbInput.setSingleLine(true);
+        fsKbInput.setBackground(UiKit.rounded(this, Color.parseColor("#0B0D12"), UiKit.BORDER, 10f));
+        fsKbInput.setPadding(UiKit.dp(this, 10f), UiKit.dp(this, 7f), UiKit.dp(this, 10f), UiKit.dp(this, 7f));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ilp.rightMargin = UiKit.dp(this, 6f);
+        fsKbInput.setLayoutParams(ilp);
+        inputRow.addView(fsKbInput);
+
+        Button sendBtn = makeHudChip("Send", true, v -> {
+            String s = fsKbInput.getText().toString();
+            if (!s.isEmpty()) {
+                PcApi.sendTextAsync(this, s);
+                fsKbInput.setText("");
+            }
+        });
+        inputRow.addView(sendBtn);
+        fsKbBar.addView(inputRow);
+
+        LinearLayout keyRow = new LinearLayout(this);
+        keyRow.setOrientation(LinearLayout.HORIZONTAL);
+        keyRow.addView(makeHudKey("⌫", "key:backspace"));
+        keyRow.addView(makeHudKey("↵", "key:enter"));
+        keyRow.addView(makeHudKey("Esc", "key:esc"));
+        keyRow.addView(makeHudKey("Tab", "key:tab"));
+        Button pasteBtn = makeHudChip("Ctrl+V", false, v -> PcApi.runActionAsync(this, "combo:ctrl+v"));
+        pasteBtn.setLayoutParams(new LinearLayout.LayoutParams(0, UiKit.dp(this, 34f), 1f));
+        keyRow.addView(pasteBtn);
+        Button hideBtn = makeHudChip("Hide", false, v -> toggleFsKeyboardBar(false));
+        hideBtn.setLayoutParams(new LinearLayout.LayoutParams(0, UiKit.dp(this, 34f), 0.9f));
+        keyRow.addView(hideBtn);
+        fsKbBar.addView(keyRow);
+
+        FrameLayout.LayoutParams klp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM
+        );
+        klp.leftMargin = UiKit.dp(this, 8f);
+        klp.rightMargin = UiKit.dp(this, 8f);
+        klp.bottomMargin = UiKit.dp(this, 8f);
+        ov.addView(fsKbBar, klp);
+
+        return ov;
+    }
+
+    private Button makeHudChip(String label, boolean active, View.OnClickListener onClick) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(11f);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setSingleLine(true);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(UiKit.dp(this, 9f), UiKit.dp(this, 4f), UiKit.dp(this, 9f), UiKit.dp(this, 4f));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 32f)
+        );
+        lp.leftMargin = UiKit.dp(this, 3f);
+        b.setLayoutParams(lp);
+        styleHudChip(b, active);
+        b.setOnClickListener(onClick);
+        return b;
+    }
+
+    private Button makeHudKey(String label, String action) {
+        Button b = makeHudChip(label, false, v -> PcApi.runActionAsync(this, action));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 34f), 1f);
+        lp.rightMargin = UiKit.dp(this, 4f);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private void styleHudChip(Button b, boolean active) {
+        if (active) {
+            b.setTextColor(Color.WHITE);
+            b.setBackground(UiKit.rounded(this, Color.parseColor("#E11D48"), Color.parseColor("#F43F5E"), 99f));
+        } else {
+            b.setTextColor(Color.parseColor("#F8FAFC"));
+            b.setBackground(UiKit.rounded(this, Color.argb(190, 27, 31, 42), Color.argb(150, 42, 47, 61), 99f));
+        }
+    }
+
+    private void toggleFsKeyboardBar(Boolean forceState) {
+        if (fsKbBar == null) return;
+        boolean show = forceState != null ? forceState : (fsKbBar.getVisibility() != View.VISIBLE);
+        fsKbBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        styleHudChip(fsKbBtn, show);
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (show) {
+            fsKbInput.requestFocus();
+            ui.postDelayed(() -> {
+                if (imm != null) imm.showSoftInput(fsKbInput, InputMethodManager.SHOW_IMPLICIT);
+            }, 80);
+        } else {
+            if (imm != null) imm.hideSoftInputFromWindow(fsKbInput.getWindowToken(), 0);
+            applyImmersiveBars(isFullscreen);
+        }
+    }
+
+    private void applyImmersiveBars(boolean immersive) {
+        View decor = getWindow().getDecorView();
+        if (immersive) {
+            decor.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            );
+            if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+                getWindow().getInsetsController().hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                getWindow().getInsetsController().setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            int vis = UiKit.LIGHT ? (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : 0;
+            decor.setSystemUiVisibility(vis);
+            if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+                getWindow().getInsetsController().show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+            }
+        }
+    }
+
+    private void enterFullscreenMirror() {
+        isFullscreen = true;
+        mainChrome.setVisibility(View.GONE);
+        fsOverlay.setVisibility(View.VISIBLE);
+        fsScreenView.setPcSize(pcScreenW, pcScreenH);
+        applyImmersiveBars(true);
+        if (!screenStreaming) {
+            screenStreaming = true;
+            if (screenToggleBtn != null) screenToggleBtn.setText("Stop Mirror");
+            ui.post(screenPoller);
+        } else {
+            fetchScreenOnce(null);
+        }
+    }
+
+    private void exitFullscreenMirror() {
+        isFullscreen = false;
+        toggleFsKeyboardBar(false);
+        fsOverlay.setVisibility(View.GONE);
+        mainChrome.setVisibility(View.VISIBLE);
+        if (isLandscape) {
+            isLandscape = false;
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        }
+        applyImmersiveBars(false);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (isFullscreen) {
+            exitFullscreenMirror();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void handleMirrorTap(int pcX, int pcY, int button, int action) {
+        String body = "{\"x\":" + pcX + ",\"y\":" + pcY + ",\"button\":" + button + "}";
+        PcApi.postAsync(this, "/api/input/mouse/abs", body);
+        if (action == 3) {
+            // Double-click: second left click right after positioning
+            ui.postDelayed(() -> PcApi.postAsync(this, "/api/input/mouse/button", "{\"button\":\"left\",\"action\":\"click\"}"), 55);
+        }
+        ui.postDelayed(() -> fetchScreenOnce(null), 110);
+        if (isFullscreen && autoKbEnabled && button == 0 && action == 0) {
+            ui.postDelayed(() -> {
+                new Thread(() -> {
+                    try {
+                        JSONObject meta = PcApi.fetchScreenMeta(this);
+                        if (meta.optBoolean("is_text_cursor", false)) {
+                            ui.post(() -> toggleFsKeyboardBar(true));
+                        }
+                    } catch (Exception ignored) {}
+                }).start();
+            }, 130);
+        }
     }
 
     private View buildSystemTab() {
@@ -537,6 +870,8 @@ public class MainActivity extends Activity {
                     String hostname = h.optString("hostname", "Bloody Remote");
                     PcApi.saveHost(this, PcApi.getIp(this), PcApi.getPort(this), hostname);
                     ui.post(() -> {
+                        if (screenView != null) screenView.setPcSize(pcScreenW, pcScreenH);
+                        if (fsScreenView != null) fsScreenView.setPcSize(pcScreenW, pcScreenH);
                         statusDot.setBackground(UiKit.rounded(this, UiKit.OK, 0, 99f));
                         pcTitleView.setText(hostname);
                         pcSubView.setText(PcApi.getIp(this) + " · " + pcScreenW + "×" + pcScreenH + " · UDP Fast");
@@ -763,10 +1098,18 @@ public class MainActivity extends Activity {
     }
 
     private void fetchScreenOnce(Runnable onDone) {
+        final boolean hiRes = isFullscreen
+            || (screenView != null && screenView.getZoomScale() > 1.15f)
+            || (fsScreenView != null && fsScreenView.getZoomScale() > 1.15f);
+        final int w = hiRes ? 1280 : 960;
+        final int q = hiRes ? 72 : 65;
         new Thread(() -> {
             try {
-                Bitmap bmp = PcApi.fetchScreenFrame(this);
-                if (bmp != null) ui.post(() -> screenView.setImageBitmap(bmp));
+                Bitmap bmp = PcApi.fetchScreenFrame(this, w, q);
+                if (bmp != null) ui.post(() -> {
+                    if (screenView != null) screenView.setFrame(bmp);
+                    if (fsScreenView != null) fsScreenView.setFrame(bmp);
+                });
             } catch (Exception ignored) {}
             if (onDone != null) ui.post(onDone);
         }).start();

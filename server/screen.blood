@@ -7,6 +7,7 @@ pub struct ScreenMetaResp {
     pub height: i32
     pub cursor_x: i32
     pub cursor_y: i32
+    pub is_text_cursor: bool
 }
 
 pub fn capture_jpeg(max_w: i32, quality: u32) -> Option<Vec<u8>> needs { Win32Input } {

@@ -32,10 +32,10 @@ public final class UiKit {
         }
     }
 
-    // Index 0 = default
+    // Index 0 = default (Obsidian + Blood Crimson)
     public static final Theme[] THEMES = {
-        new Theme("O+",       "#0E0708", "#170B0D", "#221013", "#3A161B", "#F8EDEE", "#B08A8F", "#DC1F2E", "#FFFFFF", false),
-        new Theme("Arterial", "#0C0C0E", "#151517", "#1F1F23", "#2E2E34", "#F4F4F5", "#A1A1AA", "#FF2D3D", "#FFFFFF", false),
+        new Theme("Crimson",  "#0B0D12", "#13161E", "#1B1F2A", "#2A2F3D", "#F8FAFC", "#94A3B8", "#E11D48", "#FFFFFF", false),
+        new Theme("Arterial", "#0C0C0E", "#151517", "#1F1F23", "#2E2E34", "#F4F4F5", "#A1A1AA", "#F43F5E", "#FFFFFF", false),
         new Theme("Venous",   "#080B16", "#0F1424", "#161D33", "#232D4A", "#EEF1FB", "#8C97B8", "#4F6BFF", "#FFFFFF", false),
         new Theme("Plasma",   "#0F0C06", "#18140B", "#231D10", "#3A3019", "#FBF5E6", "#B5A580", "#F5B82E", "#1A1204", false),
         new Theme("Clot",     "#070304", "#0F0607", "#170A0C", "#2A1014", "#E9D9DB", "#8E6E72", "#9E1B32", "#FFFFFF", false),

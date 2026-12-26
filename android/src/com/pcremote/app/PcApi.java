@@ -205,11 +205,16 @@ public final class PcApi {
     }
 
     public static Bitmap fetchScreenFrame(Context ctx) throws Exception {
+        return fetchScreenFrame(ctx, 960, 65);
+    }
+
+    public static Bitmap fetchScreenFrame(Context ctx, int maxW, int quality) throws Exception {
         String tok = URLEncoder.encode(getToken(ctx), "UTF-8");
-        String url = getBaseUrl(ctx) + "/api/screen/frame?token=" + tok + "&t=" + System.currentTimeMillis();
+        String url = getBaseUrl(ctx) + "/api/screen/frame?w=" + maxW + "&q=" + quality
+            + "&token=" + tok + "&t=" + System.currentTimeMillis();
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         conn.setConnectTimeout(3000);
-        conn.setReadTimeout(4000);
+        conn.setReadTimeout(4500);
         if (conn.getResponseCode() != 200) {
             conn.disconnect();
             return null;
@@ -217,6 +222,10 @@ public final class PcApi {
         Bitmap bmp = BitmapFactory.decodeStream(conn.getInputStream());
         conn.disconnect();
         return bmp;
+    }
+
+    public static JSONObject fetchScreenMeta(Context ctx) throws Exception {
+        return requestJson(ctx, "GET", "/api/screen/meta", null);
     }
 
     private static String readAll(InputStream is) throws Exception {

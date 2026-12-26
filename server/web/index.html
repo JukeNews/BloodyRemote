@@ -3,49 +3,52 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#0E0708" />
+<meta name="theme-color" content="#0B0D12" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" href="/assets/tray_icon.png" />
 <title>Bloody Remote</title>
 <style>
   :root {
-    --bg: #0E0708; --surface: #170B0D; --surface2: #221013; --border: #3A161B;
-    --fg: #F8EDEE; --muted: #B08A8F; --accent: #DC1F2E; --accent-glow: rgba(220,31,46,.25);
+    --bg: #0B0D12; --surface: #13161E; --surface2: #1B1F2A; --border: #2A2F3D;
+    --fg: #F8FAFC; --muted: #94A3B8; --accent: #E11D48; --accent-hi: #F43F5E; --accent-glow: rgba(225,29,72,.30);
     --ok: #10B981; --danger: #F43F5E; --kofi: #FF5E5B;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); min-height: 100dvh; display: flex; flex-direction: column; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: rgba(19,25,36,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; background: rgba(19,22,30,.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); transition: .2s; }
-  .brand-dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(16,185,129,.6); }
-  header h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+  .brand-logo { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(225,29,72,.45)); }
+  .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); transition: .2s; }
+  .brand-dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(16,185,129,.65); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 7px; }
   .sub { font-size: 11px; color: var(--muted); }
   main { flex: 1; padding: 14px; max-width: 720px; width: 100%; margin: 0 auto; }
-  nav { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(19,25,36,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); position: sticky; bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+  nav { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(19,22,30,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); position: sticky; bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
   nav button { background: none; border: none; color: var(--muted); padding: 11px 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   nav button span.ic { font-size: 16px; line-height: 1; }
-  nav button.active { color: var(--accent); }
+  nav button.active { color: var(--accent-hi); }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
   .hidden { display: none !important; }
   .btn { background: var(--surface2); color: var(--fg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; touch-action: manipulation; transition: transform .06s, background .12s; }
   .btn:active { transform: scale(.97); background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 16px var(--accent-glow); }
-  .btn.danger { border-color: rgba(244,63,94,.35); color: #FDA4AF; }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-hi)); border-color: var(--accent); color: #fff; box-shadow: 0 4px 16px var(--accent-glow); }
+  .btn.danger { border-color: rgba(244,63,94,.4); color: #FDA4AF; }
   .btn.sm { padding: 10px 12px; font-size: 13px; }
   .row { display: flex; gap: 8px; margin-bottom: 8px; }
   .row:last-child { margin-bottom: 0; }
   .row > * { flex: 1; }
   input[type=text] { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--fg); padding: 12px 14px; font-size: 15px; outline: none; }
-  input[type=text]:focus { border-color: var(--accent); }
-  #pad { height: 42dvh; min-height: 230px; background: radial-gradient(circle at 50% 45%, #2A0E12 0%, #120708 100%); border: 1px solid var(--border); border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); user-select: none; touch-action: none; margin-bottom: 10px; font-size: 13px; }
+  input[type=text]:focus { border-color: var(--accent-hi); }
+  #pad { height: 42dvh; min-height: 230px; background: radial-gradient(circle at 50% 45%, rgba(225,29,72,.14) 0%, #0E1017 75%); border: 1px solid var(--border); border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); user-select: none; touch-action: none; margin-bottom: 10px; font-size: 13px; }
   .remote-item { display: flex; justify-content: space-between; align-items: center; padding: 13px 6px; border-bottom: 1px solid var(--border); cursor: pointer; }
   .remote-item:last-child { border-bottom: none; }
   .remote-item small { color: var(--muted); display: block; margin-top: 2px; font-size: 12px; }
-  .pill { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px; border-radius: 999px; background: var(--surface2); color: var(--muted); }
+  .pill { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; background: rgba(225,29,72,.16); color: #FDA4AF; border: 1px solid rgba(225,29,72,.35); }
   .file-row { display: flex; align-items: center; gap: 10px; padding: 11px 6px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 14px; }
   .file-row:last-child { border-bottom: none; }
   #screen-img { width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; background: #000; touch-action: none; }
-  .kofi-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, rgba(255,94,91,.09), rgba(59,130,246,.06)); border: 1px solid rgba(255,94,91,.28); border-radius: 14px; padding: 12px 14px; text-decoration: none; color: var(--fg); }
+  .kofi-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, rgba(225,29,72,.12), rgba(255,94,91,.07)); border: 1px solid rgba(244,63,94,.32); border-radius: 14px; padding: 12px 14px; text-decoration: none; color: var(--fg); }
   .kofi-card small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
   .kofi-pill { flex: 0 0 auto; background: var(--kofi); color: #fff; font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 999px; }
 </style>
@@ -53,19 +56,19 @@
 <body>
 <header>
   <div class="brand">
-    <div id="dot" class="brand-dot"></div>
+    <img class="brand-logo" src="/assets/tray_icon.png" alt="" onerror="this.style.display='none'" />
     <div>
-      <h1 id="pc-name">Bloody Remote</h1>
+      <h1><span id="dot" class="brand-dot"></span><span id="pc-name">Bloody Remote</span></h1>
       <div id="status" class="sub">Connecting...</div>
     </div>
   </div>
-  <span class="pill">v1.0</span>
+  <span class="pill">v1.1</span>
 </header>
 
 <main>
   <section id="pair-view" class="card hidden">
     <h2 style="margin:0 0 6px;font-size:17px;">Pair with PC</h2>
-    <p style="color:var(--muted);font-size:13px;margin:0 0 12px;">Enter the 6-digit PIN displayed in Bloody Remote Server.</p>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px;">Enter the 6-digit PIN from the Bloody Remote tray icon.</p>
     <div class="row">
       <input id="pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" />
     </div>
@@ -154,11 +157,11 @@
 </main>
 
 <nav id="nav" class="hidden">
-  <button class="active" onclick="showTab('pad',this)"><span class="ic">🖱</span><span>Touchpad</span></button>
-  <button onclick="showTab('remotes',this)"><span class="ic">🎛</span><span>Remotes</span></button>
-  <button onclick="showTab('files',this)"><span class="ic">📁</span><span>Files</span></button>
-  <button onclick="showTab('screen',this)"><span class="ic">🖥</span><span>Screen</span></button>
-  <button onclick="showTab('power',this)"><span class="ic">⚡</span><span>System</span></button>
+  <button data-tab="pad" class="active" onclick="showTab('pad',this)"><span class="ic">🖱</span><span>Touchpad</span></button>
+  <button data-tab="remotes" onclick="showTab('remotes',this)"><span class="ic">🎛</span><span>Remotes</span></button>
+  <button data-tab="files" onclick="showTab('files',this)"><span class="ic">📁</span><span>Files</span></button>
+  <button data-tab="screen" onclick="showTab('screen',this)"><span class="ic">🖥</span><span>Screen</span></button>
+  <button data-tab="power" onclick="showTab('power',this)"><span class="ic">⚡</span><span>System</span></button>
 </nav>
 
 <script>
@@ -189,7 +192,9 @@ function showPair() {
 function showApp() {
   document.getElementById('pair-view').classList.add('hidden');
   document.getElementById('nav').classList.remove('hidden');
-  showTab('pad', document.querySelector('#nav button'));
+  const h = (location.hash || '').replace('#','');
+  const tab = ['pad','remotes','files','screen','power'].includes(h) ? h : 'pad';
+  showTab(tab, document.querySelector(`#nav button[data-tab="${tab}"]`));
   loadRemotes();
 }
 
@@ -197,6 +202,7 @@ function showTab(name, btn) {
   ['pad','remotes','files','screen','power'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== name));
   document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
+  history.replaceState(null, '', '#' + name);
   if (name === 'files') loadFiles(curPath);
   if (name !== 'screen' && screenTimer) toggleScreen();
 }
@@ -321,7 +327,7 @@ function filesUp() { loadFiles(curParent); }
 async function openFile(path) { haptic(); await api('/api/files/open', { path }); }
 
 function refreshScreenOnce() {
-  document.getElementById('screen-img').src = `/api/screen/frame?token=${encodeURIComponent(token)}&t=${Date.now()}`;
+  document.getElementById('screen-img').src = `/api/screen/frame?w=1280&q=72&token=${encodeURIComponent(token)}&t=${Date.now()}`;
 }
 function toggleScreen() {
   const btn = document.getElementById('screen-toggle');
@@ -343,7 +349,7 @@ async function screenClick(e) {
     screenW = h.screen_width || 1920; screenH = h.screen_height || 1200;
     if (h.hostname) document.getElementById('pc-name').textContent = h.hostname;
     document.getElementById('dot').classList.add('ok');
-    document.getElementById('status').textContent = `Online · ${screenW}×${screenH}`;
+    document.getElementById('status').textContent = `Online · ${screenW}×${screenH}` + (h.paused ? ' · Paused' : '');
     if (token) { try { await api('/api/remotes', undefined, 'GET'); showApp(); } catch { showPair(); } }
     else { showPair(); }
   } catch { document.getElementById('status').textContent = 'Offline'; }

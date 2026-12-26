@@ -1,8 +1,14 @@
 namespace pc_remote
 
+pub struct ClientSeen {
+    pub token_hash: str
+    pub last_ns: u64
+}
+
 pub struct AuthState {
     pub pin: str
     pub tokens: Set<str>
+    pub seen: Vec<ClientSeen>
     pub next_seq: u64
 }
 
@@ -43,8 +49,21 @@ pub fn AuthState.new_with_pin(move pin: str) -> AuthState {
     AuthState {
         pin: move pin,
         tokens: Set.new<str>(),
+        seen: Vec.new<ClientSeen>(),
         next_seq: 1u64,
     }
+}
+
+priv fn AuthState.touch(mut state: AuthState, hashed: str, now_ns: u64) {
+    let i = 0u64
+    while i < state.seen.len() {
+        if state.seen[i].token_hash == hashed {
+            state.seen[i].last_ns = now_ns
+            return
+        }
+        i = i + 1u64
+    }
+    state.seen.push(ClientSeen { token_hash: hashed.clone(), last_ns: now_ns })
 }
 
 pub fn AuthState.pair(mut state: AuthState, pin: str, device: str, salt: u64) -> Option<str> {
@@ -56,26 +75,51 @@ pub fn AuthState.pair(mut state: AuthState, pin: str, device: str, salt: u64) ->
     let seed = "pcr:${device}:${seq}:${salt}"
     let raw_token = hash_token(seed)
     let hashed = hash_token(raw_token)
+    state.touch(hashed, salt)
     state.tokens.insert(move hashed)
     Option.Some(move raw_token)
 }
 
-pub fn AuthState.verify(state: AuthState, token: str) -> bool {
+pub fn AuthState.verify(mut state: AuthState, token: str, now_ns: u64) -> bool {
     if token.is_empty() {
         return false
     }
     let hashed = hash_token(token)
-    state.tokens.contains(hashed)
+    if state.tokens.contains(hashed) {
+        state.touch(hashed, now_ns)
+        return true
+    }
+    false
+}
+
+pub fn AuthState.active_count(state: AuthState, now_ns: u64, window_ns: u64) -> i32 {
+    let count = 0i32
+    let i = 0u64
+    while i < state.seen.len() {
+        let last = state.seen[i].last_ns
+        if now_ns >= last && (now_ns - last) <= window_ns {
+            count = count + 1i32
+        }
+        i = i + 1u64
+    }
+    count
+}
+
+pub fn AuthState.total_paired(state: AuthState) -> i32 {
+    state.tokens.len().to_i32()
 }
 
 test "auth pair and verify" {
     let auth = AuthState.new_with_pin("123456")
     assert auth.pair("000000", "phone", 42u64).is_none()
-    let tok_opt = auth.pair("123456", "phone", 42u64)
+    let tok_opt = auth.pair("123456", "phone", 1_000_000_000u64)
     assert tok_opt.is_some()
     let tok = tok_opt ?? ""
     assert tok.len() == 64u64
-    assert auth.verify(tok)
-    assert !auth.verify("wrong-token")
+    assert auth.verify(tok, 2_000_000_000u64)
+    assert !auth.verify("wrong-token", 2_000_000_000u64)
+    assert auth.active_count(10_000_000_000u64, 60_000_000_000u64) == 1i32
+    assert auth.active_count(100_000_000_000u64, 60_000_000_000u64) == 0i32
+    assert auth.total_paired() == 1i32
     assert format_pin(42u64) == "000042"
 }

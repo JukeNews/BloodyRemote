@@ -20,6 +20,32 @@ pub extern service Win32Input {
     fn hostname_bytes(@ptr mut out_utf8: [u8], max_len: i32) -> i32 = "pcr_hostname";
     fn start_udp_services(http_port: u16) -> i32 = "pcr_start_udp_services";
     fn udp_register_token_bytes(tok: [u8]) -> i32 = "pcr_udp_register_token";
+    fn is_text_cursor() -> i32 = "pcr_is_text_cursor";
+    fn is_paused() -> i32 = "pcr_is_paused";
+    fn tray_start_bytes(port: u16, pin: [u8]) -> i32 = "pcr_tray_start";
+    fn tray_set_stats(active_conns: i32, total_paired: i32) -> i32 = "pcr_tray_set_stats";
+    fn log_line_bytes(msg: [u8]) -> i32 = "pcr_log_line";
+    fn lan_ip_bytes(@ptr mut out_utf8: [u8], max_len: i32) -> i32 = "pcr_lan_ip";
+}
+
+pub fn tray_start(port: u16, pin: str) -> i32 needs { Win32Input } {
+    Win32Input.tray_start_bytes(port, std.bytes.of_str(pin))
+}
+
+pub fn log_line(msg: str) -> i32 needs { Win32Input } {
+    Win32Input.log_line_bytes(std.bytes.of_str(msg))
+}
+
+pub fn get_lan_ip() -> str needs { Win32Input } {
+    let cap = 64u64
+    let buf = Vec.filled<u8>(cap, 0u8)
+    let n = Win32Input.lan_ip_bytes(mut buf.items.slice_mut(0u64, cap), cap.to_i32())
+    if n <= 0i32 {
+        return "127.0.0.1"
+    }
+    let slice = buf.items.slice(0u64, n.to_u64())
+    let res = try std.text.from_utf8_slice(slice)
+    res.ok() ?? "127.0.0.1"
 }
 
 pub fn shell_open(target: str) -> i32 needs { Win32Input } {

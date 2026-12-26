@@ -53,6 +53,8 @@ typedef uintptr_t SOCKET;
 
 #define SM_CXSCREEN            0
 #define SM_CYSCREEN            1
+#define CURSOR_SHOWING         0x00000001u
+#define IDC_IBEAM              ((const WCHAR*)(uintptr_t)32513u)
 
 #define SRCCOPY        0x00CC0020u
 #define HALFTONE       4
@@ -97,10 +99,19 @@ typedef struct {
 
 _Static_assert(sizeof(WIN_INPUT) == 40, "x64 Win32 INPUT struct must be 40 bytes");
 
+typedef void* HCURSOR;
+
 typedef struct {
     LONG x;
     LONG y;
 } WIN_POINT;
+
+typedef struct {
+    DWORD cbSize;
+    DWORD flags;
+    HCURSOR hCursor;
+    WIN_POINT ptScreenPos;
+} WIN_CURSORINFO;
 
 typedef struct {
     DWORD biSize;
@@ -141,6 +152,8 @@ __declspec(dllimport) LRESULT __stdcall SendMessageW(HWND hWnd, UINT Msg, WPARAM
 __declspec(dllimport) BOOL __stdcall ExitWindowsEx(UINT uFlags, DWORD dwReason);
 __declspec(dllimport) int __stdcall GetSystemMetrics(int nIndex);
 __declspec(dllimport) BOOL __stdcall GetCursorPos(WIN_POINT* lpPoint);
+__declspec(dllimport) BOOL __stdcall GetCursorInfo(WIN_CURSORINFO* pci);
+__declspec(dllimport) HCURSOR __stdcall LoadCursorW(HINSTANCE hInstance, const WCHAR* lpCursorName);
 __declspec(dllimport) BOOL __stdcall SetCursorPos(int X, int Y);
 __declspec(dllimport) DWORD __stdcall GetLogicalDrives(void);
 __declspec(dllimport) int __stdcall MultiByteToWideChar(UINT CodePage, DWORD dwFlags, const char* lpMultiByteStr, int cbMultiByte, WCHAR* lpWideCharStr, int cchWideChar);
@@ -196,7 +209,23 @@ static int cstr_eq_n(const char* a, const char* b, size_t n) {
     return 1;
 }
 
+static volatile int32_t g_pcr_paused = 0;
+
+int32_t pcr_is_paused(void) { return g_pcr_paused; }
+void pcr_set_paused_flag(int32_t paused) { g_pcr_paused = paused ? 1 : 0; }
+
+int32_t pcr_is_text_cursor(void) {
+    WIN_CURSORINFO ci;
+    zero_mem(&ci, sizeof(ci));
+    ci.cbSize = (DWORD)sizeof(WIN_CURSORINFO);
+    if (!GetCursorInfo(&ci) || !(ci.flags & CURSOR_SHOWING)) return 0;
+    static HCURSOR s_ibeam = (HCURSOR)0;
+    if (!s_ibeam) s_ibeam = LoadCursorW((HINSTANCE)0, IDC_IBEAM);
+    return (s_ibeam && ci.hCursor == s_ibeam) ? 1 : 0;
+}
+
 int32_t pcr_mouse_move(int32_t dx, int32_t dy) {
+    if (g_pcr_paused) return 0;
     WIN_INPUT in;
     zero_mem(&in, sizeof(in));
     in.type = INPUT_MOUSE;
@@ -207,6 +236,7 @@ int32_t pcr_mouse_move(int32_t dx, int32_t dy) {
 }
 
 int32_t pcr_mouse_button(int32_t button, int32_t action) {
+    if (g_pcr_paused) return 0;
     DWORD down_flag = MOUSEEVENTF_LEFTDOWN;
     DWORD up_flag = MOUSEEVENTF_LEFTUP;
     if (button == 1) {
@@ -240,6 +270,7 @@ int32_t pcr_mouse_button(int32_t button, int32_t action) {
 }
 
 int32_t pcr_mouse_scroll(int32_t dx, int32_t dy) {
+    if (g_pcr_paused) return 0;
     WIN_INPUT ins[2];
     zero_mem(ins, sizeof(ins));
     UINT count = 0;
@@ -260,6 +291,7 @@ int32_t pcr_mouse_scroll(int32_t dx, int32_t dy) {
 }
 
 int32_t pcr_key_vk(uint16_t vk, int32_t action) {
+    if (g_pcr_paused) return 0;
     WIN_INPUT ins[2];
     zero_mem(ins, sizeof(ins));
     UINT count = 0;
@@ -276,6 +308,7 @@ int32_t pcr_key_vk(uint16_t vk, int32_t action) {
 }
 
 int32_t pcr_key_unicode(uint16_t code_unit) {
+    if (g_pcr_paused) return 0;
     WIN_INPUT ins[2];
     zero_mem(ins, sizeof(ins));
     ins[0].type = INPUT_KEYBOARD;
@@ -288,6 +321,7 @@ int32_t pcr_key_unicode(uint16_t code_unit) {
 }
 
 int32_t pcr_power_action(int32_t kind) {
+    if (g_pcr_paused) return 0;
     if (kind == 1) return LockWorkStation() ? 1 : 0;
     if (kind == 2) return SetSuspendState(0, 0, 0) ? 1 : 0;
     if (kind == 3) return SetSuspendState(1, 0, 0) ? 1 : 0;
@@ -315,6 +349,7 @@ int32_t pcr_cursor_y(void) {
 uint32_t pcr_logical_drives(void) { return (uint32_t)GetLogicalDrives(); }
 
 int32_t pcr_mouse_abs_click(int32_t x, int32_t y, int32_t button) {
+    if (g_pcr_paused) return 0;
     SetCursorPos((int)x, (int)y);
     return pcr_mouse_button(button, 0);
 }
@@ -512,7 +547,7 @@ static DWORD __stdcall discovery_thread(void* param) {
             append_str(reply, &p, sizeof(reply), host);
             append_str(reply, &p, sizeof(reply), "\",\"port\":");
             append_u32(reply, &p, sizeof(reply), (uint32_t)g_http_port);
-            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.0.0\"}");
+            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.1.0\"}");
             sendto(s, reply, (int)cstr_len(reply), 0, &from, fromlen);
         }
     }

@@ -11,5 +11,7 @@ echo === blood lint ===
 "%BLOOD%" lint || exit /b 1
 echo === blood build ===
 "%BLOOD%" build pc_remote.main -o pc-remote-server.exe || exit /b 1
+echo === embed app icon ===
+python embed_icon.py pc-remote-server.exe assets\app_icon.ico || exit /b 1
 echo === DONE ===
 dir pc-remote-server.exe

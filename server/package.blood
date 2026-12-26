@@ -1,6 +1,6 @@
 Package {
     name: "pc_remote"
-    version: "1.0.0"
+    version: "1.1.0"
     entry: "pc_remote.main"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
@@ -14,8 +14,9 @@ Package {
     ffi: Ffi {
         symbols: ["pcr_*"]
         windows: Link {
-            c_sources: ["c/win32_input.c"]
+            c_sources: ["c/win32_input.c", "c/win32_tray.c"]
             libs: ["user32", "powrprof", "gdi32", "shell32", "kernel32", "ws2_32"]
+            ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
         }
     }
 }
