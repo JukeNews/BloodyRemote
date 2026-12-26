@@ -71,6 +71,7 @@ int32_t pcr_log_line(const uint8_t* utf8, size_t len) {
 - (void)openManager:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://localhost:%u/", (unsigned)g_tray_port]]]; }
 - (void)openClient:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://localhost:%u/#pad", (unsigned)g_tray_port]]]; }
 - (void)openLogs:(id)sender { (void)sender; ensure_log_path(); [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:g_log_path]]]; }
+- (void)openGoFundMe:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://gofund.me/267a0abd9"]]; }
 - (void)openKofi:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://ko-fi.com/jukenews"]]; }
 - (void)quitApp:(id)sender { (void)sender; _exit(0); }
 @end
@@ -117,6 +118,9 @@ int32_t pcr_tray_start(uint16_t port, const uint8_t* pin_utf8, size_t pin_len) {
         [menu addItem:[NSMenuItem separatorItem]];
         NSMenuItem* logs = [[NSMenuItem alloc] initWithTitle:@"Logs..." action:@selector(openLogs:) keyEquivalent:@""];
         logs.target = g_delegate; [menu addItem:logs];
+
+        NSMenuItem* gfm = [[NSMenuItem alloc] initWithTitle:@"GoFundMe (Medical Bills)..." action:@selector(openGoFundMe:) keyEquivalent:@""];
+        gfm.target = g_delegate; [menu addItem:gfm];
 
         NSMenuItem* kofi = [[NSMenuItem alloc] initWithTitle:@"Support on Ko-fi..." action:@selector(openKofi:) keyEquivalent:@""];
         kofi.target = g_delegate; [menu addItem:kofi];

@@ -188,10 +188,22 @@ public final class UiKit {
     }
 
     public static LinearLayout kofiSupportCard(Context ctx, View.OnClickListener onClick) {
+        return supportCard(ctx, "Enjoying Bloody Remote?",
+            "Optional support for free open-source development — never required.",
+            "Ko-fi", KOFI, onClick);
+    }
+
+    public static LinearLayout gofundmeSupportCard(Context ctx, View.OnClickListener onClick) {
+        return supportCard(ctx, "Help me pay for my medical bills",
+            "Optional GoFundMe support — never required.",
+            "GoFundMe", Color.parseColor("#02A95C"), onClick);
+    }
+
+    private static LinearLayout supportCard(Context ctx, String heading, String body, String badge, int color, View.OnClickListener onClick) {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setBackground(rounded(ctx, SURFACE, Color.parseColor("#55FF5E5B"), 14f));
+        box.setBackground(rounded(ctx, SURFACE, withAlpha(color, 0x55), 14f));
         int p = dp(ctx, 14f);
         box.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -205,24 +217,24 @@ public final class UiKit {
         col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView title = new TextView(ctx);
-        title.setText("Enjoying Bloody Remote?");
+        title.setText(heading);
         title.setTextColor(FG);
         title.setTextSize(14f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(title);
 
         TextView sub = new TextView(ctx);
-        sub.setText("Optional support for free open-source development — never required.");
+        sub.setText(body);
         sub.setTextColor(MUTED);
         sub.setTextSize(12f);
         col.addView(sub);
 
         TextView pill = new TextView(ctx);
-        pill.setText("Ko-fi");
+        pill.setText(badge);
         pill.setTextColor(Color.WHITE);
         pill.setTextSize(12f);
         pill.setTypeface(Typeface.DEFAULT_BOLD);
-        pill.setBackground(rounded(ctx, KOFI, 0, 99f));
+        pill.setBackground(rounded(ctx, color, 0, 99f));
         pill.setPadding(dp(ctx, 14f), dp(ctx, 7f), dp(ctx, 14f), dp(ctx, 7f));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT

@@ -252,6 +252,18 @@ struct SystemTab: View {
                     Button("Wake-on-LAN") { api.saveMac(mac); _ = api.sendWakeOnLan(mac: mac) }
                         .buttonStyle(.borderedProminent).tint(kCrimson)
                 }
+                Link(destination: URL(string: "https://gofund.me/267a0abd9")!) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Help me pay for my medical bills").font(.subheadline.bold()).foregroundColor(.white)
+                            Text("Optional GoFundMe support — never required.").font(.caption).foregroundColor(.gray)
+                        }
+                        Spacer()
+                        Text("GoFundMe").font(.caption.bold()).padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(Color(red: 0.01, green: 0.66, blue: 0.36)).foregroundColor(.white).clipShape(Capsule())
+                    }
+                    .padding(12).background(kSurface).cornerRadius(14)
+                }
                 Link(destination: URL(string: "https://ko-fi.com/jukenews")!) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {

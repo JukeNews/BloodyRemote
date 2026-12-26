@@ -68,7 +68,8 @@ open BloodyRemote.xcodeproj
 
 ## Support
 
-If you find Bloody Remote useful and want to support general open-source development, voluntary tips are welcome on [Ko-fi](https://ko-fi.com/jukenews). Support is completely optional and never required to use any feature.
+- **[GoFundMe](https://gofund.me/267a0abd9)** — help me pay for my medical bills (optional and never required).
+- **[Ko-fi](https://ko-fi.com/jukenews)** — voluntary tips for general open-source development (optional and never required).
 
 ## License
 

@@ -107,6 +107,11 @@ static void on_logs(void* w, void* d) {
     open_url_str(g_log_path);
 }
 
+static void on_gofundme(void* w, void* d) {
+    (void)w; (void)d;
+    open_url_str("https://gofund.me/267a0abd9");
+}
+
 static void on_kofi(void* w, void* d) {
     (void)w; (void)d;
     open_url_str("https://ko-fi.com/jukenews");
@@ -177,6 +182,10 @@ static void* linux_tray_thread(void* arg) {
     void* mi_logs = gtk_menu_item_new_with_label("Logs...");
     g_signal_connect_data(mi_logs, "activate", (void*)on_logs, NULL, NULL, 0);
     gtk_menu_shell_append(menu, mi_logs);
+
+    void* mi_gfm = gtk_menu_item_new_with_label("GoFundMe (Medical Bills)...");
+    g_signal_connect_data(mi_gfm, "activate", (void*)on_gofundme, NULL, NULL, 0);
+    gtk_menu_shell_append(menu, mi_gfm);
 
     void* mi_kofi = gtk_menu_item_new_with_label("Support on Ko-fi...");
     g_signal_connect_data(mi_kofi, "activate", (void*)on_kofi, NULL, NULL, 0);

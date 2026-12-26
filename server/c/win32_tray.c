@@ -71,6 +71,7 @@ typedef DWORD (__stdcall *LPTHREAD_START_ROUTINE)(void* lpParameter);
 #define IDM_LOGS             105u
 #define IDM_KOFI             106u
 #define IDM_EXIT             107u
+#define IDM_GOFUNDME         108u
 
 #define AF_INET              2
 #define SOCK_DGRAM           2
@@ -441,6 +442,7 @@ static void show_context_menu(HWND hwnd) {
     AppendMenuW(menu, MF_STRING, IDM_CLIENT, L"Client...");
     AppendMenuW(menu, MF_SEPARATOR, 0, (const WCHAR*)0);
     AppendMenuW(menu, MF_STRING, IDM_LOGS, L"Logs...");
+    AppendMenuW(menu, MF_STRING, IDM_GOFUNDME, L"GoFundMe (Medical Bills)...");
     AppendMenuW(menu, MF_STRING, IDM_KOFI, L"Support on Ko-fi...");
     AppendMenuW(menu, MF_SEPARATOR, 0, (const WCHAR*)0);
     AppendMenuW(menu, MF_STRING, IDM_EXIT, L"Exit");
@@ -467,6 +469,8 @@ static void show_context_menu(HWND hwnd) {
         ensure_log_path();
         write_log_cstr("Tray: opening server.log");
         ShellExecuteW((HWND)0, L"open", g_log_path, (const WCHAR*)0, (const WCHAR*)0, SW_SHOWNORMAL);
+    } else if (cmd == IDM_GOFUNDME) {
+        open_url_ascii("https://gofund.me/267a0abd9");
     } else if (cmd == IDM_KOFI) {
         open_url_ascii("https://ko-fi.com/jukenews");
     } else if (cmd == IDM_EXIT) {
