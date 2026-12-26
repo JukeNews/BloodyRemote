@@ -14,8 +14,8 @@ Package {
     ffi: Ffi {
         symbols: ["pcr_*"]
         windows: Link {
-            c_sources: ["c/win32_input.c", "c/win32_tray.c"]
-            libs: ["user32", "powrprof", "gdi32", "shell32", "kernel32", "ws2_32"]
+            c_sources: ["c/win32_input.c", "c/win32_tray.c", "c/win32_update.c"]
+            libs: ["user32", "powrprof", "gdi32", "shell32", "kernel32", "ws2_32", "winhttp", "bcrypt", "advapi32"]
             ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
         }
         macos: Link {

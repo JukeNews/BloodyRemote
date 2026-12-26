@@ -22,11 +22,20 @@ Open **Settings → Language** and choose **English** or **Spanish**. The select
 
 En **Ajustes → Idioma**, elige **Español** o **Inglés**. En Android puedes decir «pausar», «subir volumen» o «escribe» seguido de tu mensaje.
 
+## Updates
+
+On Android, open **Settings → Updates → Check for updates**. In Spanish, choose **Ajustes → Actualizaciones → Buscar actualizaciones**. On Windows, right-click the tray icon and choose **Check for updates**.
+
+Both check GitHub automatically once a day while in use. Turn off automatic checks in the same menu. Downloads require your approval. The app verifies a signed release record and the file hash before installation.
+
+- **Android** checks the APK identity and signer. Allow installs from Bloody Remote if Android asks, then confirm the update.
+- **Windows** updates the running host in a writable folder and keeps a backup. Exit and reopen it when convenient. Use the full ZIP to refresh the browser files or both hosts together.
+
 ## Downloads
 
 | v1.2.0 | What you get |
 | --- | --- |
-| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk) | Native client for Android 8+ (version code 5). Signed with the same debug certificate as the earlier sideload build. |
+| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk) | Native client for Android 8+ (build 6). Debug-signed APK for sideloading. |
 | [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-windows-x64-v1.2.0.zip) | Both host options, web client and icons. Extract before launching. |
 | [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
 | [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.0.apk` or `sha256sum`. |
@@ -38,7 +47,7 @@ https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
 ## Architecture
 
 1. **Cross-Platform Host Server (`server/`)** — Written in native **Blood (`v0.0.23`)** with thin per-OS C/Obj-C FFI shims:
-   - **Windows (`c/win32_input.c`, `c/win32_tray.c`)**: `SendInput`, GDI desktop capture, `GetCursorInfo` I-beam detection, native `Shell_NotifyIconW` system tray (headless `-Wl,/SUBSYSTEM:WINDOWS`), `%LOCALAPPDATA%\PC Remote\server.log`.
+   - **Windows (`c/win32_input.c`, `c/win32_tray.c`, `c/win32_update.c`)**: `SendInput`, GDI desktop capture, `GetCursorInfo` I-beam detection, native `Shell_NotifyIconW` system tray (headless `-Wl,/SUBSYSTEM:WINDOWS`), `%LOCALAPPDATA%\PC Remote\server.log`.
    - **macOS (`c/macos_input.m`, `c/macos_tray.m`)**: `CoreGraphics` `CGEvent` + `CGDisplayCreateImage`, `NSCursor` I-beam detection, `NSPasteboard`, native `NSStatusBar` menu bar tray, `~/Library/Logs/BloodyRemote/server.log`.
    - **Linux & Raspberry Pi (`c/linux_input.c`, `c/linux_tray.c`)**: Zero compile-time X11/GTK dev deps! Uses `/dev/uinput` (works on **Wayland / Pi OS Bookworm `labwc`** and X11) with `dlopen` X11/XTest fallback, X11 `XGetImage` + Wayland `grim` screen capture, `dlopen` Ayatana AppIndicator tray, and `--no-tray` headless/`systemd` mode.
    - **Shared Protocol**:
@@ -101,7 +110,7 @@ The Rust host builds the same native C and Objective-C backends and speaks the s
 
 | Metric (Windows x64, 5 embedded icons) | Blood (`server/`) | Rust (`server-rust/`) |
 | :--- | :--- | :--- |
-| **Release Binary Size** | **1.11 MB** | **0.66 MB** |
+| **Release Binary Size** | **1.12 MiB** | **0.67 MiB** |
 | **Idle Memory (RSS)** | **8.90 MB** | **9.42 MB** |
 | **1280×800 JPEG Capture (median)** | **60.1 ms** (min 47.3 ms) | **61.2 ms** (min 55.5 ms) |
 | **Trackpad Fast-Path** | `< 1 ms` UDP `9522` | `< 1 ms` UDP `9522` |

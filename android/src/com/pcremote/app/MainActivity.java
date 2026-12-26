@@ -50,6 +50,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+    private AppUpdates updates;
     private static final int REQ_VOICE = 2001;
     private static final String KOFI_URL = "https://ko-fi.com/juke";
     private static final String GOFUNDME_URL = "https://gofund.me/267a0abd9";
@@ -125,6 +126,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        updates = new AppUpdates(this);
         UiKit.applyTheme(this);
         Window w = getWindow();
         w.setStatusBarColor(UiKit.BG);
@@ -186,6 +188,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        updates.resume();
         if (nfcAdapter != null) {
             Intent i = new Intent(this, getClass()).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_MUTABLE);
@@ -195,6 +198,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        updates.pause();
         super.onPause();
         stopScreenStream();
         if (nfcAdapter != null) nfcAdapter.disableForegroundDispatch(this);
@@ -880,6 +884,7 @@ public class MainActivity extends Activity {
             UiKit.dangerBtn(this, getString(R.string.logoff), v -> PcApi.runActionAsync(this, "power:logoff"))
         ));
         wrap.addView(powerCard);
+        wrap.addView(updates.card());
 
         wrap.addView(UiKit.sectionTitle(this, getString(R.string.support)));
         // Non-intrusive, voluntary support elements

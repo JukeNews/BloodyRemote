@@ -64,6 +64,12 @@ typedef DWORD (__stdcall *LPTHREAD_START_ROUTINE)(void* lpParameter);
 #define TPM_NONOTIFY         0x0080u
 #define TPM_RETURNCMD        0x0100u
 
+extern void br_check_updates(int manual);
+extern void br_start_updates(void);
+extern int br_auto_enabled(void);
+extern void br_set_auto(int enabled);
+#define IDM_UPDATE           109u
+#define IDM_AUTO             110u
 #define IDM_COPY_PIN         101u
 #define IDM_TOGGLE_PAUSE     102u
 #define IDM_MANAGER          103u
@@ -442,6 +448,9 @@ static void show_context_menu(HWND hwnd) {
     AppendMenuW(menu, MF_STRING, IDM_CLIENT, L"Client...");
     AppendMenuW(menu, MF_SEPARATOR, 0, (const WCHAR*)0);
     AppendMenuW(menu, MF_STRING, IDM_LOGS, L"Logs...");
+    AppendMenuW(menu, MF_STRING, IDM_UPDATE, L"Check for updates...");
+    AppendMenuW(menu, MF_STRING | (br_auto_enabled() ? 8u : 0u), IDM_AUTO, L"Automatically check for updates");
+    AppendMenuW(menu, MF_SEPARATOR, 0, (const WCHAR*)0);
     AppendMenuW(menu, MF_STRING, IDM_GOFUNDME, L"GoFundMe (Medical Bills)...");
     AppendMenuW(menu, MF_STRING, IDM_KOFI, L"Support on Ko-fi...");
     AppendMenuW(menu, MF_SEPARATOR, 0, (const WCHAR*)0);
@@ -469,6 +478,10 @@ static void show_context_menu(HWND hwnd) {
         ensure_log_path();
         write_log_cstr("Tray: opening server.log");
         ShellExecuteW((HWND)0, L"open", g_log_path, (const WCHAR*)0, (const WCHAR*)0, SW_SHOWNORMAL);
+    } else if (cmd == IDM_UPDATE) {
+        br_check_updates(1);
+    } else if (cmd == IDM_AUTO) {
+        br_set_auto(!br_auto_enabled());
     } else if (cmd == IDM_GOFUNDME) {
         open_url_ascii("https://gofund.me/267a0abd9");
     } else if (cmd == IDM_KOFI) {
@@ -549,6 +562,7 @@ static DWORD __stdcall tray_thread(void* param) {
     t_wappend(g_nid.szTip, &p, 128, g_tray_pin);
     Shell_NotifyIconW(NIM_ADD, &g_nid);
     write_log_cstr("Tray icon registered");
+    br_start_updates();
 
     TRAY_MSG msg;
     while (GetMessageW(&msg, (HWND)0, 0, 0) > 0) {

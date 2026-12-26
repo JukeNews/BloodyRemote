@@ -183,4 +183,18 @@
     <string name="kofi_body">Optional support for free open-source development — never required.</string>
     <string name="gfm_heading">Help me pay for my medical bills</string>
     <string name="gfm_body">Optional GoFundMe support — never required.</string>
+    <string name="updates">Updates</string>
+    <string name="updates_auto">Check automatically</string>
+    <string name="updates_check">Check for updates</string>
+    <string name="updates_checking">Checking for updates…</string>
+    <string name="updates_current">Bloody Remote is up to date.</string>
+    <string name="updates_available">Update available</string>
+    <string name="updates_prompt">Download Bloody Remote %1$s (build %2$d)? Android will ask you to confirm the installation.</string>
+    <string name="updates_download">Download</string>
+    <string name="updates_downloading">Downloading and verifying the update…</string>
+    <string name="updates_permission">To update the app, allow installations from Bloody Remote in Android settings. Then return here to continue.</string>
+    <string name="updates_settings">Open settings</string>
+    <string name="updates_denied">Installation unavailable. You can download the APK from GitHub.</string>
+    <string name="updates_failed">Could not download or verify the update. Try again later.</string>
+    <string name="updates_busy">An update check or download is in progress.</string>
 </resources>
