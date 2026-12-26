@@ -24,3 +24,7 @@ Thumbs.db
 *.log
 
 trailer/
+
+# Nix build links
+/result
+/result-*

@@ -10,7 +10,7 @@ fi
 
 OS="$(uname -s)"
 ARCH="$(uname -m)"
-OUT="bloody-remote-${OS,,}-${ARCH}"
+OUT="bloody-remote-$(printf '%s' "$OS" | tr '[:upper:]' '[:lower:]')-${ARCH}"
 
 echo "=== blood check ==="
 "$BLOOD" check

@@ -13,7 +13,6 @@ import java.net.DatagramSocket;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +27,7 @@ public final class PcApi {
     public static final String KEY_TOKEN = "auth_token";
     public static final String KEY_MAC = "wol_mac";
     public static final String KEY_VOL_HW = "hw_volume_keys";
-    public static final String DEFAULT_IP = "192.168.100.213";
+    public static final String DEFAULT_IP = "";
     public static final int DEFAULT_PORT = 9520;
     public static final int DISCOVERY_PORT = 9521;
     public static final int UDP_INPUT_PORT = 9522;
@@ -57,20 +56,53 @@ public final class PcApi {
     public static String getMac(Context ctx) { return prefs(ctx).getString(KEY_MAC, ""); }
     public static boolean isHwVolumeEnabled(Context ctx) { return prefs(ctx).getBoolean(KEY_VOL_HW, true); }
 
-    public static String getBaseUrl(Context ctx) {
-        return "http://" + getIp(ctx) + ":" + getPort(ctx);
+    // Snapshot the destination and token together, before queuing network I/O.
+    static final class Host {
+        final String ip, token;
+        final int port;
+
+        private Host(Context ctx) {
+            ip = getIp(ctx);
+            port = getPort(ctx);
+            token = getToken(ctx);
+        }
+
+        boolean isCurrent(Context ctx) {
+            synchronized (PcApi.class) {
+                return ip.equals(getIp(ctx)) && port == getPort(ctx);
+            }
+        }
+
+        HttpURLConnection open(String path) throws Exception {
+            if (ip.isEmpty()) throw new java.io.IOException("Select a PC first");
+            HttpURLConnection conn = (HttpURLConnection) new URL("http", ip, port, path).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setUseCaches(false);
+            conn.setConnectTimeout(3000);
+            conn.setReadTimeout(4000);
+            if (!token.isEmpty() && !path.equals("/api/health") && !path.equals("/api/pair")) {
+                conn.setRequestProperty("Authorization", "Bearer " + token);
+            }
+            return conn;
+        }
     }
 
-    public static void saveHost(Context ctx, String ip, int port, String name) {
-        prefs(ctx).edit()
+    static synchronized Host currentHost(Context ctx) { return new Host(ctx); }
+
+    public static synchronized void saveHost(Context ctx, String ip, int port, String name) {
+        SharedPreferences.Editor editor = prefs(ctx).edit();
+        if (!ip.equals(getIp(ctx)) || port != getPort(ctx)) editor.remove(KEY_TOKEN);
+        editor
             .putString(KEY_HOST_IP, ip)
             .putInt(KEY_PORT, port)
             .putString(KEY_NAME, name != null && !name.isEmpty() ? name : ip)
             .apply();
     }
 
-    public static void setToken(Context ctx, String tok) {
-        prefs(ctx).edit().putString(KEY_TOKEN, tok != null ? tok : "").apply();
+    static synchronized boolean setToken(Context ctx, Host host, String tok) {
+        if (!host.isCurrent(ctx)) return false;
+        prefs(ctx).edit().putString(KEY_TOKEN, tok).apply();
+        return true;
     }
 
     public static void setMac(Context ctx, String mac) {
@@ -83,8 +115,10 @@ public final class PcApi {
 
     // Sub-millisecond authenticated UDP input fast-path (port 9522)
     public static void sendUdpInput(Context ctx, char kind, int a, int b) {
-        final String ip = getIp(ctx);
-        final String tok = getToken(ctx);
+        Host host = currentHost(ctx);
+        final String ip = host.ip;
+        final String tok = host.token;
+        if (ip.isEmpty() || tok.isEmpty()) return;
         if (tok.length() != 64) {
             if (kind == 'M') postAsync(ctx, "/api/input/mouse/move", "{\"dx\":" + a + ",\"dy\":" + b + "}");
             else if (kind == 'S') postAsync(ctx, "/api/input/mouse/scroll", "{\"dx\":" + a + ",\"dy\":" + b + "}");
@@ -123,6 +157,7 @@ public final class PcApi {
                         String ip = resp.getAddress().getHostAddress();
                         String name = j.optString("name", ip);
                         int port = j.optInt("port", DEFAULT_PORT);
+                        if (port < 1 || port > 65535) continue;
                         boolean exists = false;
                         for (DiscoveredPc p : found) {
                             if (p.ip.equals(ip) && p.port == port) { exists = true; break; }
@@ -160,8 +195,10 @@ public final class PcApi {
     }
 
     public static void postAsync(Context ctx, String path, String jsonBody) {
+        Host host = currentHost(ctx);
+        if (host.token.isEmpty()) return;
         HTTP_EXEC.execute(() -> {
-            try { requestJson(ctx, "POST", path, jsonBody); } catch (Exception ignored) {}
+            try { requestJson(host, "POST", path, jsonBody); } catch (Exception ignored) {}
         });
     }
 
@@ -183,12 +220,12 @@ public final class PcApi {
     }
 
     public static JSONObject requestJson(Context ctx, String method, String path, String body) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(getBaseUrl(ctx) + path).openConnection();
+        return requestJson(currentHost(ctx), method, path, body);
+    }
+
+    static JSONObject requestJson(Host host, String method, String path, String body) throws Exception {
+        HttpURLConnection conn = host.open(path);
         conn.setRequestMethod(method);
-        conn.setConnectTimeout(3000);
-        conn.setReadTimeout(4000);
-        String tok = getToken(ctx);
-        if (!tok.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + tok);
         if (body != null) {
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json");
@@ -209,19 +246,18 @@ public final class PcApi {
     }
 
     public static Bitmap fetchScreenFrame(Context ctx, int maxW, int quality) throws Exception {
-        String tok = URLEncoder.encode(getToken(ctx), "UTF-8");
-        String url = getBaseUrl(ctx) + "/api/screen/frame?w=" + maxW + "&q=" + quality
-            + "&token=" + tok + "&t=" + System.currentTimeMillis();
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setConnectTimeout(3000);
+        Host host = currentHost(ctx);
+        if (host.token.isEmpty()) return null;
+        HttpURLConnection conn = host.open("/api/screen/frame?w=" + maxW + "&q=" + quality);
         conn.setReadTimeout(4500);
-        if (conn.getResponseCode() != 200) {
+        try {
+            if (conn.getResponseCode() != 200) return null;
+            try (InputStream stream = conn.getInputStream()) {
+                return BitmapFactory.decodeStream(stream);
+            }
+        } finally {
             conn.disconnect();
-            return null;
         }
-        Bitmap bmp = BitmapFactory.decodeStream(conn.getInputStream());
-        conn.disconnect();
-        return bmp;
     }
 
     public static JSONObject fetchScreenMeta(Context ctx) throws Exception {

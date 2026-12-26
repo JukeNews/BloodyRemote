@@ -1,17 +1,26 @@
 @echo off
 setlocal
-call "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul
 cd /d "%~dp0"
-set BLOOD=C:\Users\nickj\.blood\v0.0.23\bin\blood.exe
-echo === blood check ===
+if not defined BLOOD (
+    set "BLOOD=blood"
+    where blood >nul 2>&1 || set "BLOOD=%USERPROFILE%\.blood\v0.0.23\bin\blood.exe"
+)
+if defined LIB if defined INCLUDE if /i "%VSCMD_ARG_TGT_ARCH%"=="x64" goto build
+set "VSROOT="
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not exist "%VSWHERE%" goto missing
+for /f "usebackq tokens=*" %%I in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%I"
+if not defined VSROOT goto missing
+call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
+:build
 "%BLOOD%" check || exit /b 1
-echo === blood test ===
 "%BLOOD%" test || exit /b 1
-echo === blood lint ===
 "%BLOOD%" lint || exit /b 1
-echo === blood build ===
 "%BLOOD%" build pc_remote.main -o pc-remote-server.exe || exit /b 1
-echo === embed app icon ===
 python embed_icon.py pc-remote-server.exe assets\app_icon.ico || exit /b 1
-echo === DONE ===
 dir pc-remote-server.exe
+exit /b 0
+
+:missing
+echo Install Visual Studio Build Tools with Desktop development with C++ and a Windows SDK. 1>&2
+exit /b 1

@@ -4,22 +4,30 @@
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Pi%20%7C%20Android%20%7C%20iOS%20%7C%20PWA-1f2937?style=flat-square)](https://github.com/JukeNews/BloodyRemote/releases/latest)
 [![License](https://img.shields.io/badge/license-MITNC--1.0-7f1d1d?style=flat-square)](LICENSE)
 
-A lightweight, self-hosted, cross-platform PC remote control suite for **Windows, macOS, Linux, and Raspberry Pi**, with native **Android**, **iOS (SwiftUI)**, and **Web PWA** clients.
+Use your phone as a trackpad, keyboard, or live screen for a PC on your local network. Run one host on Windows, macOS, Linux, or Raspberry Pi, then connect from Android, iOS, or a browser.
+
+**[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-windows-x64-v1.2.0.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/SHA256SUMS.txt)
+
+## Pair your phone
+
+1. **On Windows**, extract the ZIP and start either the Blood or Rust EXE. Run one at a time. Keep the `web` and `assets` folders beside it for browser access. For other hosts, see [Build from source](#build-from-source).
+2. **On Android 8 or newer**, open the downloaded APK and tap **Install**. On the same trusted Wi-Fi network, open Bloody Remote, tap **Connect**, and select your PC.
+3. Enter the six-digit PIN from the host. On Windows, hover over the tray icon or choose **Copy Pairing PIN** from its menu. If discovery misses your PC, use **Enter IP manually** and the host address, e.g. `192.168.1.10:9520`.
+
+For **iPhone or browser access**, open `http://<PC-address>:9520` and pair there. In Safari, use **Share → Add to Home Screen** for a shortcut. The host uses plain HTTP and UDP. Keep it on a trusted LAN and avoid port forwarding.
+
+## Downloads
+
+| v1.2.0 | What you get |
+| --- | --- |
+| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk) | Native client for Android 8+ (version code 4). Signed with the same debug certificate as the earlier sideload build. |
+| [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-windows-x64-v1.2.0.zip) | Both host options, web client and icons. Extract before launching. |
+| [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
+| [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.0.apk` or `sha256sum`. |
 
 https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
 
 *Launch trailer (`1280×720 @ 60 FPS`) — every frame, vector glyph, droplet, wet-floor reflection, and 48 kHz stereo sound effect is rendered 100% in pure Blood. ([Direct MP4 download](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-trailer.mp4))*
-
-## Downloads
-
-Pre-built binaries and SHA-256 checksums are published on **[Releases](https://github.com/JukeNews/BloodyRemote/releases/latest)**:
-
-| Artifact | Platform | Notes |
-| :--- | :--- | :--- |
-| `bloody-remote-server-blood-windows-x64.exe` | Windows x64 | Native Blood (`v0.0.23`) host server (1.11 MB) |
-| `bloody-remote-server-rust-windows-x64.exe` | Windows x64 | Drop-in Rust host server (0.66 MB, 100% wire-compatible) |
-| `bloody-remote-android-v1.2.0.apk` | Android 8.0+ | Native Android client (no WebView) |
-| `SHA256SUMS.txt` | All | SHA-256 verification checksums |
 
 ## Architecture
 
@@ -45,28 +53,45 @@ Pre-built binaries and SHA-256 checksums are published on **[Releases](https://g
    - **Instant zero-install option:** Open `http://<host-ip>:9520` in Safari → Share → **Add to Home Screen** (includes fullscreen mirror + `Auto-KB`).
    - **Native SwiftUI app (`ios/`):** `Network.framework` UDP 9521 discovery + UDP 9522 fast trackpad + Wake-on-LAN, native `ScreenMirrorView` pinch-zoom & `Auto-KB`, Remotes, Files, and Power. Generate the Xcode project with `cd ios && xcodegen generate`.
 
-## Quick Start
+## Build from source
 
-### Windows Server
+### Windows host
+
+Install Blood v0.0.23, Python 3 and Visual Studio Build Tools with the C++ desktop workload and Windows SDK. Put Blood on PATH or set `BLOOD` to the compiler executable.
+
 ```cmd
 cd server
 build.cmd
 pc-remote-server.exe
 ```
 
-### macOS / Linux / Raspberry Pi Server
+### macOS, Linux and Raspberry Pi
+
+Use Blood v0.0.23 and a native C compiler, or use the Nix build below. The optional Pi installer changes device permissions and installs a user service for ARM64.
+
 ```bash
 cd server
 chmod +x build-unix.sh packaging/install-pi.sh
 ./build-unix.sh
 # Optional on Raspberry Pi / Linux for non-root /dev/uinput + systemd service:
-./packaging/install-pi.sh
+# ./packaging/install-pi.sh
 # Run headless (e.g. Raspberry Pi):
 ./bloody-remote-linux-aarch64 --no-tray
 ```
 
-### Blood vs. Rust Server (Same Wire Protocol & C Platform Backends)
-Prefer not to install the early-stage Blood compiler yet? Use the drop-in **Rust server (`server-rust/`)** — it compiles the exact same C/Obj-C platform backends and shares 100% API/UDP/PWA compatibility with Android, iOS, and Web clients.
+### Nix host build
+
+Run these commands at the repository root with Nix flakes enabled. [blood-nix](https://github.com/grisetio/blood-nix/tree/40f6e6e652f96ac43daf1692b8e2359e31df7a5c) supplies the Blood compiler and builds the dependencies in `server/package.lock`. The flake packages the web client and icons alongside the host.
+
+```bash
+nix build
+./result/bin/bloody-remote-server --no-tray
+```
+
+For development, run `nix develop`, then `cd server` and `blood test`. The Linux x86-64 build was tested under WSL2. ARM64 Linux and Apple Silicon macOS were evaluated with Nix, but still need native testing. Desktop input and capture require access to the host session and appropriate device permissions.
+
+### Blood and Rust hosts
+The Rust host builds the same native C and Objective-C backends and speaks the same client protocol. It builds independently of Blood.
 
 | Metric (Windows x64, 5 embedded icons) | Blood (`server/`) | Rust (`server-rust/`) |
 | :--- | :--- | :--- |
@@ -83,15 +108,19 @@ cargo build --release
 ./target/release/bloody-remote-server
 ```
 
-### Pure-Blood Launch Trailer
-The `45s` `1280×720 @ 60 FPS` launch trailer embedded above is available as a standalone release asset ([`bloody-remote-trailer.mp4`](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-trailer.mp4)). Every frame, vector glyph, droplet, wet-floor reflection, and 48 kHz stereo sound effect is rendered 100% in pure Blood (`ffmpeg` only muxes the final MP4).
-
 ### Android APK
+
+The [prebuilt APK](#downloads) installs directly. With ADB, use `adb install -r bloody-remote-android-v1.2.0.apk`.
+
+To build locally, use PowerShell 7, JDK 17 or later, Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` if needed.
+
 ```powershell
 cd android
-.\build_apk.ps1
+./build_apk.ps1
 adb install -r bloody-remote-debug.apk
 ```
+
+The script verifies the package version, signature and alignment. Local builds use a local debug key. A different signing certificate cannot update an installed APK in place. The manual GitHub Actions build uses a temporary key.
 
 ### iOS Native App (Xcode on macOS)
 ```bash
@@ -103,8 +132,8 @@ open BloodyRemote.xcodeproj
 
 ## Security Model
 - All control, file, clipboard, and screen-mirror endpoints require a paired device bearer token (`Authorization: Bearer <token>`).
-- Tokens are stored SHA-256 hashed in memory; UDP fast-path packets without an active paired token are silently dropped.
-- Designed strictly for trusted local networks (LAN).
+- The HTTP host checks SHA-256 token hashes. The UDP input service registers active tokens separately. The Android app clears its pairing when you change host or port.
+- The host logs the pairing PIN. Keep host logs private. Pair only devices you trust, since a paired device can see your screen and control the PC.
 
 ## Support
 

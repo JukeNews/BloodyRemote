@@ -3,9 +3,19 @@ name: Build Release Artifacts (Manual)
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Build target
+        type: choice
+        default: both
+        options: [both, android, ios]
+
+permissions:
+  contents: read
 
 jobs:
   android:
+    if: inputs.platform != 'ios'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,14 +23,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Install pinned Android SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build Android APK
         run: pwsh -File android/build_apk.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: bloody-remote-android-apk
           path: android/bloody-remote-debug.apk
+          if-no-files-found: error
 
   ios:
+    if: inputs.platform != 'android'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

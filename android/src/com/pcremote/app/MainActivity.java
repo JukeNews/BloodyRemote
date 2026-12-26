@@ -853,7 +853,7 @@ public class MainActivity extends Activity {
         connCard.addView(UiKit.row(this,
             UiKit.btn(this, "Scan LAN / Pair", v -> showConnectDialog()),
             UiKit.dangerBtn(this, "Unpair Token", v -> {
-                PcApi.setToken(this, "");
+                PcApi.setToken(this, PcApi.currentHost(this), "");
                 toast("Cleared saved pairing token");
                 showPairPinDialog();
             })
@@ -865,15 +865,22 @@ public class MainActivity extends Activity {
     }
 
     private void checkConnectionAndLoad() {
+        PcApi.Host host = PcApi.currentHost(this);
+        if (host.ip.isEmpty()) {
+            pcSubView.setText("Tap Connect to find your PC");
+            return;
+        }
         new Thread(() -> {
             try {
-                JSONObject h = PcApi.requestJson(this, "GET", "/api/health", null);
+                JSONObject h = PcApi.requestJson(host, "GET", "/api/health", null);
+                if (!host.isCurrent(this)) return;
                 if (h.optBoolean("ok", false)) {
                     pcScreenW = h.optInt("screen_width", 1920);
                     pcScreenH = h.optInt("screen_height", 1200);
                     String hostname = h.optString("hostname", "Bloody Remote");
-                    PcApi.saveHost(this, PcApi.getIp(this), PcApi.getPort(this), hostname);
                     ui.post(() -> {
+                        if (!host.isCurrent(this)) return;
+                        PcApi.saveHost(this, host.ip, host.port, hostname);
                         if (screenView != null) screenView.setPcSize(pcScreenW, pcScreenH);
                         if (fsScreenView != null) fsScreenView.setPcSize(pcScreenW, pcScreenH);
                         statusDot.setBackground(UiKit.rounded(this, UiKit.OK, 0, 99f));
@@ -889,6 +896,7 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) {}
             ui.post(() -> {
+                if (!host.isCurrent(this)) return;
                 statusDot.setBackground(UiKit.rounded(this, UiKit.DANGER, 0, 99f));
                 pcSubView.setText("Offline — tap Connect to scan LAN");
             });
@@ -903,7 +911,7 @@ public class MainActivity extends Activity {
                 List<String> items = new ArrayList<>();
                 for (PcApi.DiscoveredPc p : found) items.add(p.name + "  (" + p.ip + ":" + p.port + ")");
                 items.add("Enter IP manually...");
-                items.add("Enter 6-digit Pairing PIN...");
+                if (!PcApi.getIp(this).isEmpty()) items.add("Enter 6-digit Pairing PIN...");
                 new AlertDialog.Builder(this)
                     .setTitle("Bloody Remote Servers on LAN")
                     .setItems(items.toArray(new String[0]), (d, which) -> {
@@ -925,7 +933,8 @@ public class MainActivity extends Activity {
 
     private void showManualIpDialog() {
         EditText input = new EditText(this);
-        input.setText(PcApi.getIp(this) + ":" + PcApi.getPort(this));
+        input.setHint("192.168.1.10:9520");
+        if (!PcApi.getIp(this).isEmpty()) input.setText(PcApi.getIp(this) + ":" + PcApi.getPort(this));
         new AlertDialog.Builder(this)
             .setTitle("PC IP:Port")
             .setView(input)
@@ -936,7 +945,11 @@ public class MainActivity extends Activity {
                 int c = raw.indexOf(':');
                 if (c > 0) {
                     ip = raw.substring(0, c);
-                    try { port = Integer.parseInt(raw.substring(c + 1)); } catch (Exception ignored) {}
+                    try { port = Integer.parseInt(raw.substring(c + 1)); } catch (NumberFormatException invalid) { port = 0; }
+                }
+                if (!ip.matches("[a-zA-Z0-9][a-zA-Z0-9.-]*") || port < 1 || port > 65535) {
+                    toast("Enter a host name or IPv4 address and a port from 1 to 65535");
+                    return;
                 }
                 PcApi.saveHost(this, ip, port, ip);
                 checkConnectionAndLoad();
@@ -946,6 +959,8 @@ public class MainActivity extends Activity {
     }
 
     private void showPairPinDialog() {
+        PcApi.Host host = PcApi.currentHost(this);
+        if (host.ip.isEmpty()) { showConnectDialog(); return; }
         EditText pinInput = new EditText(this);
         pinInput.setInputType(InputType.TYPE_CLASS_NUMBER);
         pinInput.setHint("6-digit PIN from PC server");
@@ -954,14 +969,15 @@ public class MainActivity extends Activity {
             .setView(pinInput)
             .setPositiveButton("Pair", (d, w) -> {
                 String pin = pinInput.getText().toString().trim();
+                if (!pin.matches("[0-9]{6}")) { toast("Enter the six digits shown on your PC"); return; }
                 new Thread(() -> {
                     try {
                         JSONObject body = new JSONObject();
                         body.put("pin", pin);
                         body.put("device", android.os.Build.MODEL);
-                        JSONObject res = PcApi.requestJson(this, "POST", "/api/pair", body.toString());
+                        JSONObject res = PcApi.requestJson(host, "POST", "/api/pair", body.toString());
                         if (res.optBoolean("ok", false)) {
-                            PcApi.setToken(this, res.optString("token", ""));
+                            if (!PcApi.setToken(this, host, res.getString("token"))) return;
                             ui.post(() -> {
                                 toast("Paired!");
                                 loadRemotes();
@@ -1224,9 +1240,13 @@ public class MainActivity extends Activity {
             .show();
     }
 
+    private static final String[] NFC_ACTIONS = {
+        "key:media_play_pause", "key:volume_mute", "power:lock", "power:sleep", "combo:win+d"
+    };
+
     private void showNfcDialog() {
         if (nfcAdapter == null) { toast("NFC not supported"); return; }
-        String[] actions = { "key:media_play_pause", "key:volume_mute", "power:lock", "power:sleep", "combo:win+d" };
+        String[] actions = NFC_ACTIONS;
         new AlertDialog.Builder(this)
             .setTitle("Write Action to NFC Tag")
             .setItems(actions, (d, which) -> {
@@ -1242,21 +1262,26 @@ public class MainActivity extends Activity {
         String act = intent.getAction();
         if ("com.pcremote.app.QUICK_ACTION".equals(act)) {
             String cmd = intent.getStringExtra("action");
-            if (cmd != null) { PcApi.runActionAsync(this, cmd); toast("Quick Action: " + cmd); }
+            if ("key:media_play_pause".equals(cmd) || "key:volume_mute".equals(cmd) || "power:lock".equals(cmd)) {
+                PcApi.runActionAsync(this, cmd);
+            }
             return;
         }
-        Tag tag = intent.getParcelableExtra(NfcAdapter.EXTRA_TAG);
-        if (tag != null && pendingNfcWriteAction != null) {
-            writeNfcTag(tag, pendingNfcWriteAction);
+        Parcelable tag = intent.getParcelableExtra(NfcAdapter.EXTRA_TAG);
+        if (tag instanceof Tag && pendingNfcWriteAction != null) {
+            writeNfcTag((Tag) tag, pendingNfcWriteAction);
             pendingNfcWriteAction = null;
             return;
         }
         if (NfcAdapter.ACTION_NDEF_DISCOVERED.equals(act)) {
             Parcelable[] rawMsgs = intent.getParcelableArrayExtra(NfcAdapter.EXTRA_NDEF_MESSAGES);
-            if (rawMsgs != null && rawMsgs.length > 0) {
+            if (rawMsgs != null && rawMsgs.length > 0 && rawMsgs[0] instanceof NdefMessage) {
                 NdefMessage msg = (NdefMessage) rawMsgs[0];
                 if (msg.getRecords().length > 0) {
-                    String payload = new String(msg.getRecords()[0].getPayload(), StandardCharsets.UTF_8);
+                    NdefRecord record = msg.getRecords()[0];
+                    if (!"application/vnd.pcremote.action".equals(record.toMimeType())) return;
+                    String payload = new String(record.getPayload(), StandardCharsets.UTF_8);
+                    if (!java.util.Arrays.asList(NFC_ACTIONS).contains(payload)) return;
                     PcApi.runActionAsync(this, payload);
                     toast("NFC -> " + payload);
                 }
