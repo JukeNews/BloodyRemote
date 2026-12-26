@@ -9,7 +9,7 @@
 #include <wchar.h>
 #include "update_version.h"
 
-#define FEED L"https://github.com/JukeNews/BloodyRemote/releases/latest/download/updates.txt"
+#define FEED L"https://github.com/JukeNews/BloodyRemote/releases/latest/download/updates-v2.txt"
 #define RELEASE L"https://github.com/JukeNews/BloodyRemote/releases/download/v%ls/"
 #define PREFS L"Software\\JukeNews\\BloodyRemote"
 #define LIMIT (32u * 1024 * 1024)

@@ -21,7 +21,7 @@ $hashes = foreach ($name in $names) {
     (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 # This script never creates or exports a private key.
-$key = [Security.Cryptography.CngKey]::Open('JukeNews.BloodyRemote.Updates.1')
+$key = [Security.Cryptography.CngKey]::Open('JukeNews.BloodyRemote.Updates.2')
 $rsa = [Security.Cryptography.RSACng]::new($key)
 try {
     $modulus = [Convert]::ToHexString($rsa.ExportParameters($false).Modulus).ToLowerInvariant()
@@ -31,7 +31,7 @@ try {
     $data = [Text.Encoding]::ASCII.GetBytes($line)
     $signature = $rsa.SignData($data, [Security.Cryptography.HashAlgorithmName]::SHA256,
         [Security.Cryptography.RSASignaturePadding]::Pkcs1)
-    $output = Join-Path $dir 'updates.txt'
+    $output = Join-Path $dir 'updates-v2.txt'
     [IO.File]::WriteAllText($output, $line + "`n" + [Convert]::ToHexString($signature).ToLowerInvariant() + "`n", [Text.Encoding]::ASCII)
     Get-FileHash -LiteralPath $output
 } finally {

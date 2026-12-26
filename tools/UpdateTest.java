@@ -6,7 +6,7 @@ import java.util.Arrays;
 
 public final class UpdateTest {
     public static void main(String[] args) throws Exception {
-        byte[] record = Files.readAllBytes(Path.of("updates.txt"));
+        byte[] record = Files.readAllBytes(Path.of("updates-v2.txt"));
         UpdateFeed feed = UpdateFeed.parse(record);
         if (feed.build != Integer.parseInt(args[0]) || UpdateFeed.trusted("http://github.com/") ||
                 UpdateFeed.trusted("https://github.com.attacker.invalid/")) throw new AssertionError();

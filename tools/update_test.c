@@ -11,7 +11,7 @@ int main(int argc, char **argv) {
     DWORD len;
     if (live) len = fetch(FEED, original, 2048);
     else {
-        FILE *f = fopen("updates.txt", "rb");
+        FILE *f = fopen("updates-v2.txt", "rb");
         assert(f);
         len = (DWORD)fread(original, 1, sizeof(original), f);
         fclose(f);
