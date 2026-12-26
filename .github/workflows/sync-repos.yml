@@ -1,0 +1,84 @@
+name: Sync Private and Public Repos
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: repo-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine peer repository
+        id: peer
+        run: |
+          if [ "${{ github.repository }}" = "JukeNews/Bloody-Remote" ]; then
+            echo "repo=JukeNews/BloodyRemote" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.repository }}" = "JukeNews/BloodyRemote" ]; then
+            echo "repo=JukeNews/Bloody-Remote" >> "$GITHUB_OUTPUT"
+          else
+            echo "Unrecognized repository ${{ github.repository }}; skipping sync."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure SSH deploy key
+        if: steps.peer.outputs.skip != 'true'
+        env:
+          SYNC_DEPLOY_KEY: ${{ secrets.SYNC_DEPLOY_KEY }}
+        run: |
+          if [ -z "$SYNC_DEPLOY_KEY" ]; then
+            echo "::error::SYNC_DEPLOY_KEY secret is not configured."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SYNC_DEPLOY_KEY" > ~/.ssh/sync_deploy_key
+          chmod 600 ~/.ssh/sync_deploy_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Checkout full history
+        if: steps.peer.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync main branch and tags to peer
+        if: steps.peer.outputs.skip != 'true'
+        env:
+          GIT_SSH_COMMAND: "ssh -i ~/.ssh/sync_deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          PEER_REPO: ${{ steps.peer.outputs.repo }}
+        run: |
+          PEER_URL="git@github.com:${PEER_REPO}.git"
+          git remote add peer "$PEER_URL"
+          git fetch peer main --tags
+
+          LOCAL_SHA="$(git rev-parse HEAD)"
+          PEER_MAIN_SHA="$(git rev-parse refs/remotes/peer/main 2>/dev/null || true)"
+
+          if [[ "${{ github.ref }}" == refs/heads/main ]] || [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            if [ "$LOCAL_SHA" = "$PEER_MAIN_SHA" ]; then
+              echo "Peer main is already in sync at $LOCAL_SHA — skipping branch push."
+            elif [ -n "$PEER_MAIN_SHA" ] && git merge-base --is-ancestor "$LOCAL_SHA" "$PEER_MAIN_SHA"; then
+              echo "Local HEAD ($LOCAL_SHA) is already an ancestor of peer/main ($PEER_MAIN_SHA) — skipping branch push."
+            else
+              echo "Pushing main ($LOCAL_SHA) -> $PEER_REPO"
+              git push peer HEAD:refs/heads/main
+            fi
+          fi
+
+          # Sync any missing tags without overwriting existing tags
+          LOCAL_TAGS="$(git tag -l)"
+          PEER_TAGS="$(git ls-remote --tags peer | awk '{print $2}' | sed 's|refs/tags/||' | sed 's|\^{}||' | sort -u)"
+          for tag in $LOCAL_TAGS; do
+            if ! echo "$PEER_TAGS" | grep -Fxq "$tag"; then
+              echo "Pushing tag $tag -> $PEER_REPO"
+              git push peer "refs/tags/$tag:refs/tags/$tag"
+            fi
+          done

@@ -1,6 +1,25 @@
 # Bloody Remote
 
+[![Release](https://img.shields.io/github/v/release/JukeNews/BloodyRemote?style=flat-square&color=b91c1c)](https://github.com/JukeNews/BloodyRemote/releases/latest)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Pi%20%7C%20Android%20%7C%20iOS%20%7C%20PWA-1f2937?style=flat-square)](https://github.com/JukeNews/BloodyRemote/releases/latest)
+[![License](https://img.shields.io/badge/license-MITNC--1.0-7f1d1d?style=flat-square)](LICENSE)
+
 A lightweight, self-hosted, cross-platform PC remote control suite for **Windows, macOS, Linux, and Raspberry Pi**, with native **Android**, **iOS (SwiftUI)**, and **Web PWA** clients.
+
+<video src="https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-trailer.mp4" controls width="100%"></video>
+
+*Launch trailer (`1280×720 @ 60 FPS`) — every frame, vector glyph, droplet, wet-floor reflection, and 48 kHz stereo sound effect is rendered 100% in pure Blood. ([Direct MP4 download](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-trailer.mp4))*
+
+## Downloads
+
+Pre-built binaries and SHA-256 checksums are published on **[Releases](https://github.com/JukeNews/BloodyRemote/releases/latest)**:
+
+| Artifact | Platform | Notes |
+| :--- | :--- | :--- |
+| `bloody-remote-server-blood-windows-x64.exe` | Windows x64 | Native Blood (`v0.0.23`) host server (1.11 MB) |
+| `bloody-remote-server-rust-windows-x64.exe` | Windows x64 | Drop-in Rust host server (0.66 MB, 100% wire-compatible) |
+| `bloody-remote-android-v1.2.0.apk` | Android 8.0+ | Native Android client (no WebView) |
+| `SHA256SUMS.txt` | All | SHA-256 verification checksums |
 
 ## Architecture
 
@@ -64,12 +83,8 @@ cargo build --release
 ./target/release/bloody-remote-server
 ```
 
-### Pure-Blood Launch Trailer (`trailer/`)
-A 45-second `1280×720` @ `60 FPS` promotional trailer where **every frame, vector glyph, droplet, wet-floor reflection, and 48 kHz stereo sound effect is rendered 100% in Blood** (`ffmpeg` only muxes the final MP4):
-```cmd
-cd trailer
-render.cmd
-```
+### Pure-Blood Launch Trailer
+The `45s` `1280×720 @ 60 FPS` launch trailer embedded above is available as a standalone release asset ([`bloody-remote-trailer.mp4`](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-trailer.mp4)). Every frame, vector glyph, droplet, wet-floor reflection, and 48 kHz stereo sound effect is rendered 100% in pure Blood (`ffmpeg` only muxes the final MP4).
 
 ### Android APK
 ```powershell
