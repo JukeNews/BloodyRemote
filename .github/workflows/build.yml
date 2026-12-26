@@ -16,15 +16,14 @@ permissions:
 jobs:
   android:
     if: inputs.platform != 'ios'
-    runs-on: ubuntu-latest
+    # The 24.04 image includes Android SDK 35 and the command-line tools.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - name: Install pinned Android SDK packages
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build Android APK
         run: pwsh -File android/build_apk.ps1
       - uses: actions/upload-artifact@v4
