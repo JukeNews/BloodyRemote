@@ -22,3 +22,5 @@ android/*.keystore
 .DS_Store
 Thumbs.db
 *.log
+
+trailer/
