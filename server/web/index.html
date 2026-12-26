@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0B0F17" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>PC Remote</title>
+<style>
+  :root {
+    --bg: #0B0F17; --surface: #131924; --surface2: #1B2333; --border: #242E42;
+    --fg: #F1F5F9; --muted: #8B9BB4; --accent: #3B82F6; --accent-glow: rgba(59,130,246,.22);
+    --ok: #10B981; --danger: #F43F5E; --kofi: #FF5E5B;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); min-height: 100dvh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: rgba(19,25,36,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); transition: .2s; }
+  .brand-dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(16,185,129,.6); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+  .sub { font-size: 11px; color: var(--muted); }
+  main { flex: 1; padding: 14px; max-width: 720px; width: 100%; margin: 0 auto; }
+  nav { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(19,25,36,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); position: sticky; bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { background: none; border: none; color: var(--muted); padding: 11px 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  nav button span.ic { font-size: 16px; line-height: 1; }
+  nav button.active { color: var(--accent); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .hidden { display: none !important; }
+  .btn { background: var(--surface2); color: var(--fg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; touch-action: manipulation; transition: transform .06s, background .12s; }
+  .btn:active { transform: scale(.97); background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 16px var(--accent-glow); }
+  .btn.danger { border-color: rgba(244,63,94,.35); color: #FDA4AF; }
+  .btn.sm { padding: 10px 12px; font-size: 13px; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
+  .row > * { flex: 1; }
+  input[type=text] { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--fg); padding: 12px 14px; font-size: 15px; outline: none; }
+  input[type=text]:focus { border-color: var(--accent); }
+  #pad { height: 42dvh; min-height: 230px; background: radial-gradient(circle at 50% 45%, #1A2438 0%, #0E1420 100%); border: 1px solid var(--border); border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); user-select: none; touch-action: none; margin-bottom: 10px; font-size: 13px; }
+  .remote-item { display: flex; justify-content: space-between; align-items: center; padding: 13px 6px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .remote-item:last-child { border-bottom: none; }
+  .remote-item small { color: var(--muted); display: block; margin-top: 2px; font-size: 12px; }
+  .pill { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px; border-radius: 999px; background: var(--surface2); color: var(--muted); }
+  .file-row { display: flex; align-items: center; gap: 10px; padding: 11px 6px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 14px; }
+  .file-row:last-child { border-bottom: none; }
+  #screen-img { width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; background: #000; touch-action: none; }
+  .kofi-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, rgba(255,94,91,.09), rgba(59,130,246,.06)); border: 1px solid rgba(255,94,91,.28); border-radius: 14px; padding: 12px 14px; text-decoration: none; color: var(--fg); }
+  .kofi-card small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .kofi-pill { flex: 0 0 auto; background: var(--kofi); color: #fff; font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div id="dot" class="brand-dot"></div>
+    <div>
+      <h1 id="pc-name">PC Remote</h1>
+      <div id="status" class="sub">Connecting...</div>
+    </div>
+  </div>
+  <span class="pill">v1.0</span>
+</header>
+
+<main>
+  <section id="pair-view" class="card hidden">
+    <h2 style="margin:0 0 6px;font-size:17px;">Pair with PC</h2>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px;">Enter the 6-digit PIN displayed in PC Remote Server.</p>
+    <div class="row">
+      <input id="pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" />
+    </div>
+    <button class="btn primary" onclick="doPair()">Connect</button>
+    <p id="pair-err" style="color:var(--danger);font-size:13px;margin:8px 0 0;"></p>
+  </section>
+
+  <section id="tab-pad" class="hidden">
+    <div id="pad">
+      <strong>Trackpad</strong>
+      <span style="font-size:12px;">Drag to move · Tap to click · 2-finger tap for right click</span>
+    </div>
+    <div class="row">
+      <button class="btn sm" onclick="mouseBtn('left','click')">Left</button>
+      <button class="btn sm" onclick="mouseScroll(0,3)">Scroll ▲</button>
+      <button class="btn sm" onclick="mouseScroll(0,-3)">Scroll ▼</button>
+      <button class="btn sm" onclick="mouseBtn('right','click')">Right</button>
+    </div>
+    <div class="card">
+      <div class="row">
+        <input id="text-input" type="text" placeholder="Type text to PC..." onkeydown="if(event.key==='Enter')sendText()" />
+        <button class="btn primary sm" style="flex:0 0 78px;" onclick="sendText()">Send</button>
+      </div>
+      <div class="row">
+        <button class="btn sm" onclick="sendKey('backspace')">⌫</button>
+        <button class="btn sm" onclick="sendKey('esc')">Esc</button>
+        <button class="btn sm" onclick="sendKey('tab')">Tab</button>
+        <button class="btn sm" onclick="sendKey('enter')">Enter</button>
+      </div>
+      <div class="row">
+        <button class="btn sm" onclick="pullClipboard()">Pull PC Clipboard</button>
+        <button class="btn sm" onclick="pushClipboard()">Push to PC Clipboard</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-remotes" class="hidden">
+    <div id="remote-list" class="card"></div>
+    <div id="remote-detail" class="card hidden">
+      <div class="row" style="align-items:center;margin-bottom:12px;">
+        <button class="btn sm" style="flex:0 0 80px;" onclick="closeRemote()">← Back</button>
+        <strong id="remote-title" style="padding-left:8px;font-size:16px;"></strong>
+      </div>
+      <div id="remote-grid"></div>
+    </div>
+  </section>
+
+  <section id="tab-files" class="hidden">
+    <div class="card">
+      <div class="row" style="align-items:center;margin-bottom:10px;">
+        <button class="btn sm" style="flex:0 0 68px;" onclick="filesUp()">↑ Up</button>
+        <button class="btn sm" style="flex:0 0 78px;" onclick="loadFiles('')">Drives</button>
+        <span id="files-path" style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      </div>
+      <div id="files-list"></div>
+    </div>
+  </section>
+
+  <section id="tab-screen" class="hidden">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px;">
+        <button id="screen-toggle" class="btn primary sm" onclick="toggleScreen()">Start Mirror</button>
+        <button class="btn sm" onclick="refreshScreenOnce()">Snapshot</button>
+      </div>
+      <img id="screen-img" alt="Desktop Mirror" onclick="screenClick(event)" />
+    </div>
+  </section>
+
+  <section id="tab-power" class="hidden">
+    <div class="card">
+      <div class="row"><button class="btn" onclick="runPower('lock')">Lock PC</button><button class="btn" onclick="runPower('monitor_off')">Monitor Off</button></div>
+      <div class="row"><button class="btn" onclick="runPower('sleep')">Sleep</button><button class="btn" onclick="runPower('hibernate')">Hibernate</button></div>
+      <div class="row"><button class="btn danger" onclick="runPower('logoff')">Log Off</button></div>
+    </div>
+    <a class="kofi-card" href="https://ko-fi.com/jukenews" target="_blank" rel="noopener noreferrer">
+      <div>
+        <strong style="font-size:14px;">Enjoying PC Remote?</strong>
+        <small>Optional support for free open-source development — never required.</small>
+      </div>
+      <span class="kofi-pill">☕ Ko-fi</span>
+    </a>
+    <div class="card" style="margin-top:12px;">
+      <button class="btn danger sm" onclick="unpair()">Disconnect / Clear Token</button>
+    </div>
+  </section>
+</main>
+
+<nav id="nav" class="hidden">
+  <button class="active" onclick="showTab('pad',this)"><span class="ic">🖱</span><span>Touchpad</span></button>
+  <button onclick="showTab('remotes',this)"><span class="ic">🎛</span><span>Remotes</span></button>
+  <button onclick="showTab('files',this)"><span class="ic">📁</span><span>Files</span></button>
+  <button onclick="showTab('screen',this)"><span class="ic">🖥</span><span>Screen</span></button>
+  <button onclick="showTab('power',this)"><span class="ic">⚡</span><span>System</span></button>
+</nav>
+
+<script>
+let token = localStorage.getItem('pcr_token') || '';
+let screenW = 1920, screenH = 1200;
+let remotesCache = [], curPath = '', curParent = '', screenTimer = null;
+
+function haptic() { if (navigator.vibrate) navigator.vibrate(10); }
+
+async function api(path, body, method='POST') {
+  const opts = { method, headers: {} };
+  if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+  if (body !== undefined) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const r = await fetch(path, opts);
+  if (r.status === 401 && path !== '/api/pair') { showPair(); throw new Error('Unauthorized'); }
+  return r.json();
+}
+
+function showPair() {
+  document.getElementById('pair-view').classList.remove('hidden');
+  document.getElementById('nav').classList.add('hidden');
+  ['pad','remotes','files','screen','power'].forEach(t => document.getElementById('tab-'+t).classList.add('hidden'));
+}
+
+function showApp() {
+  document.getElementById('pair-view').classList.add('hidden');
+  document.getElementById('nav').classList.remove('hidden');
+  showTab('pad', document.querySelector('#nav button'));
+  loadRemotes();
+}
+
+function showTab(name, btn) {
+  ['pad','remotes','files','screen','power'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== name));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (name === 'files') loadFiles(curPath);
+  if (name !== 'screen' && screenTimer) toggleScreen();
+}
+
+async function doPair() {
+  const pin = document.getElementById('pin-input').value.trim();
+  const err = document.getElementById('pair-err');
+  err.textContent = '';
+  try {
+    const res = await api('/api/pair', { pin, device: navigator.userAgent.slice(0,40) });
+    if (res.ok && res.token) {
+      token = res.token;
+      localStorage.setItem('pcr_token', token);
+      haptic();
+      showApp();
+    } else { err.textContent = res.error || 'Pairing failed'; }
+  } catch (e) { err.textContent = e.message; }
+}
+
+function unpair() { token = ''; localStorage.removeItem('pcr_token'); showPair(); }
+async function mouseMove(dx, dy) { if (dx || dy) await api('/api/input/mouse/move', { dx: Math.round(dx), dy: Math.round(dy) }); }
+async function mouseBtn(button, action) { haptic(); await api('/api/input/mouse/button', { button, action }); }
+async function mouseScroll(dx, dy) { await api('/api/input/mouse/scroll', { dx, dy }); }
+async function sendKey(key) { haptic(); await api('/api/input/key', { key, action: 'tap' }); }
+async function sendText() {
+  const el = document.getElementById('text-input');
+  if (!el.value) return;
+  haptic();
+  await api('/api/input/text', { text: el.value });
+  el.value = '';
+}
+async function runPower(action) { haptic(); await api('/api/power', { action }); }
+
+async function pullClipboard() {
+  const res = await api('/api/clipboard', undefined, 'GET');
+  if (res.ok && res.text !== undefined) {
+    document.getElementById('text-input').value = res.text;
+    if (navigator.clipboard) navigator.clipboard.writeText(res.text).catch(()=>{});
+    haptic();
+  }
+}
+async function pushClipboard() {
+  const el = document.getElementById('text-input');
+  const txt = el.value || (navigator.clipboard ? await navigator.clipboard.readText().catch(()=>'') : '');
+  if (!txt) return;
+  await api('/api/clipboard', { text: txt });
+  haptic();
+}
+
+(() => {
+  const pad = document.getElementById('pad');
+  const pts = new Map();
+  let lx = 0, ly = 0, moved = false, maxTouches = 0, pendingDx = 0, pendingDy = 0, raf = false;
+  function flush() {
+    raf = false;
+    const dx = pendingDx, dy = pendingDy;
+    pendingDx = 0; pendingDy = 0;
+    if (dx || dy) mouseMove(dx, dy).catch(()=>{});
+  }
+  pad.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size > maxTouches) maxTouches = pts.size;
+    if (pts.size === 1) { moved = false; lx = e.clientX; ly = e.clientY; }
+    pad.setPointerCapture(e.pointerId);
+  });
+  pad.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) {
+      const dx = (e.clientX - lx) * 1.7, dy = (e.clientY - ly) * 1.7;
+      if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) moved = true;
+      lx = e.clientX; ly = e.clientY;
+      pendingDx += dx; pendingDy += dy;
+      if (!raf) { raf = true; requestAnimationFrame(flush); }
+    }
+  });
+  pad.addEventListener('pointerup', e => {
+    pts.delete(e.pointerId);
+    if (pts.size === 0) {
+      if (!moved) mouseBtn(maxTouches >= 2 ? 'right' : 'left', 'click').catch(()=>{});
+      maxTouches = 0;
+    }
+  });
+})();
+
+async function loadRemotes() {
+  try {
+    const res = await api('/api/remotes', undefined, 'GET');
+    remotesCache = res.remotes || [];
+    document.getElementById('remote-list').innerHTML = remotesCache.filter(r => r.kind === 'grid').map(r =>
+      `<div class="remote-item" onclick="openRemote('${r.id}')"><div><strong>${r.name}</strong><small>${r.description}</small></div><span class="pill">${r.category}</span></div>`
+    ).join('');
+  } catch (_) {}
+}
+function openRemote(id) {
+  const r = remotesCache.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('remote-list').classList.add('hidden');
+  document.getElementById('remote-detail').classList.remove('hidden');
+  document.getElementById('remote-title').textContent = r.name;
+  document.getElementById('remote-grid').innerHTML = r.rows.map(row =>
+    `<div class="row">${row.buttons.map(b => `<button class="btn" onclick="runRemoteAction('${r.id}','${b.action}')">${b.label}</button>`).join('')}</div>`
+  ).join('');
+}
+function closeRemote() {
+  document.getElementById('remote-detail').classList.add('hidden');
+  document.getElementById('remote-list').classList.remove('hidden');
+}
+async function runRemoteAction(remote_id, action) { haptic(); await api('/api/remotes/run', { remote_id, action }); }
+
+async function loadFiles(path) {
+  const res = await api('/api/files/list', { path });
+  curPath = res.path || ''; curParent = res.parent || '';
+  document.getElementById('files-path').textContent = curPath || 'Drives';
+  document.getElementById('files-list').innerHTML = (res.entries || []).map(f =>
+    `<div class="file-row" onclick="${f.is_dir ? `loadFiles(${JSON.stringify(f.path)})` : `openFile(${JSON.stringify(f.path)})`}">
+      <span>${f.is_dir ? '📁' : '📄'}</span><span>${f.name}</span>
+    </div>`
+  ).join('') || '<p style="color:var(--muted);font-size:13px;">Empty folder</p>';
+}
+function filesUp() { loadFiles(curParent); }
+async function openFile(path) { haptic(); await api('/api/files/open', { path }); }
+
+function refreshScreenOnce() {
+  document.getElementById('screen-img').src = `/api/screen/frame?token=${encodeURIComponent(token)}&t=${Date.now()}`;
+}
+function toggleScreen() {
+  const btn = document.getElementById('screen-toggle');
+  if (screenTimer) { clearInterval(screenTimer); screenTimer = null; btn.textContent = 'Start Mirror'; }
+  else { refreshScreenOnce(); screenTimer = setInterval(refreshScreenOnce, 220); btn.textContent = 'Stop Mirror'; }
+}
+async function screenClick(e) {
+  const img = e.target, rect = img.getBoundingClientRect();
+  const x = Math.round(((e.clientX - rect.left) / rect.width) * screenW);
+  const y = Math.round(((e.clientY - rect.top) / rect.height) * screenH);
+  haptic();
+  await api('/api/input/mouse/abs', { x, y, button: 0 });
+  setTimeout(refreshScreenOnce, 120);
+}
+
+(async () => {
+  try {
+    const h = await fetch('/api/health').then(r => r.json());
+    screenW = h.screen_width || 1920; screenH = h.screen_height || 1200;
+    if (h.hostname) document.getElementById('pc-name').textContent = h.hostname;
+    document.getElementById('dot').classList.add('ok');
+    document.getElementById('status').textContent = `Online · ${screenW}×${screenH}`;
+    if (token) { try { await api('/api/remotes', undefined, 'GET'); showApp(); } catch { showPair(); } }
+    else { showPair(); }
+  } catch { document.getElementById('status').textContent = 'Offline'; }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+namespace pc_remote
+
+@derive(std.Json)
+pub struct RemoteButton {
+    pub id: str
+    pub label: str
+    pub icon: str = ""
+    pub action: str
+    pub color: str = ""
+}
+
+@derive(std.Json)
+pub struct RemoteRow {
+    pub buttons: Vec<RemoteButton>
+}
+
+@derive(std.Json)
+pub struct RemoteDef {
+    pub id: str
+    pub name: str
+    pub category: str
+    pub description: str
+    pub kind: str = "grid"
+    pub rows: Vec<RemoteRow>
+}
+
+@derive(std.Json)
+pub struct RemotesResp {
+    pub ok: bool = true
+    pub remotes: Vec<RemoteDef>
+}
+
+@derive(std.Json)
+pub struct RunActionReq {
+    pub remote_id: str
+    pub action: str
+    pub arg: str = ""
+}
+
+priv fn b(move label: str, move action: str) -> RemoteButton {
+    RemoteButton {
+        id: action.clone(),
+        label: move label,
+        icon: "",
+        action: move action,
+        color: "",
+    }
+}
+
+pub fn builtin_remotes() -> Vec<RemoteDef> {
+    let list = Vec.new<RemoteDef>()
+
+    // 1. Touchpad & Keyboard
+    list.push(RemoteDef {
+        id: "basic_input",
+        name: "Touchpad & Keyboard",
+        category: "input",
+        description: "Sub-ms UDP trackpad, multitouch scroll, and full keyboard",
+        kind: "touchpad",
+        rows: [
+            RemoteRow { buttons: [b("Left", "mouse:left"), b("Middle", "mouse:middle"), b("Right", "mouse:right")] },
+            RemoteRow { buttons: [b("Esc", "key:esc"), b("Tab", "key:tab"), b("Win", "key:win"), b("Enter", "key:enter")] },
+        ],
+    })
+
+    // 2. Media & Volume
+    list.push(RemoteDef {
+        id: "media",
+        name: "Media & Volume",
+        category: "media",
+        description: "Global system volume and media transport",
+        kind: "grid",
+        rows: [
+            RemoteRow { buttons: [b("Vol -", "key:volume_down"), b("Mute", "key:volume_mute"), b("Vol +", "key:volume_up")] },
+            RemoteRow { buttons: [b("Prev", "key:media_prev"), b("Play / Pause", "key:media_play_pause"), b("Next", "key:media_next")] },
+            RemoteRow { buttons: [b("Stop", "key:media_stop"), b("Space", "key:space"), b("Fullscreen", "key:f11")] },
+        ],
+    })
+
+    // 3. YouTube & Video
+    list.push(RemoteDef {
+        id: "youtube",
+        name: "YouTube & Video",
+        category: "media",
+        description: "Play, seek ±10s, captions, theater, and fullscreen",
+        kind: "grid",
+        rows: [
+            RemoteRow { buttons: [b("-10s", "key:j"), b("Play / Pause", "key:k"), b("+10s", "key:l")] },
+            RemoteRow { buttons: [b("-5s", "key:left"), b("Mute", "key:m"), b("+5s", "key:right")] },
+            RemoteRow { buttons: [b("Captions", "key:c"), b("Theater", "key:t"), b("Fullscreen", "key:f")] },
+            RemoteRow { buttons: [b("Prev", "combo:shift+p"), b("Mini", "key:i"), b("Next", "combo:shift+n")] },
+        ],
+    })
+
+    // 4. Spotify / Music
+    list.push(RemoteDef {
+        id: "spotify",
+        name: "Spotify & Music",
+        category: "media",
+        description: "Playback, shuffle, repeat, and track volume",
+        kind: "grid",
+        rows: [
+            RemoteRow { buttons: [b("Vol -", "combo:ctrl+down"), b("Mute", "key:volume_mute"), b("Vol +", "combo:ctrl+up")] },
+            RemoteRow { buttons: [b("Prev", "combo:ctrl+left"), b("Play / Pause", "key:space"), b("Next", "combo:ctrl+right")] },
+            RemoteRow { buttons: [b("Shuffle", "combo:ctrl+s"), b("Repeat", "combo:ctrl+r"), b("Search", "combo:ctrl+l")] },
+        ],
+    })
+
+    // 5. Power & System
+    list.push(RemoteDef {
+        id: "power",
+        name: "Power & System",
+        category: "system",
+        description: "Lock, display off, sleep, hibernate, and log off",
+        kind: "grid",
+        rows: [
+            RemoteRow { buttons: [b("Lock PC", "power:lock"), b("Monitor Off", "power:monitor_off")] },
+            RemoteRow { buttons: [b("Sleep", "power:sleep"), b("Hibernate", "power:hibernate")] },
+            RemoteRow { buttons: [b("Log Off", "power:logoff")] },
+        ],
+    })
+
+    // 6. File Manager
+    list.push(RemoteDef {
+        id: "file_manager",
+        name: "File Manager",
+        category: "utility",
+        description: "Browse drives and folders, launch files on PC",
+        kind: "files",
+        rows: [],
+    })
+
+    // 7. Screen Mirror
+    list.push(RemoteDef {
+        id: "screen_mirror",
+        name: "Screen Mirror",
+        category: "utility",
+        description: "Live desktop viewer with tap-to-click",
+        kind: "screen",
+        rows: [],
+    })
+
+    // 8. Browser
+    list.push(RemoteDef {
+        id: "browser",
+        name: "Browser",
+        category: "apps",
+        description: "Tabs, history, zoom, and address bar",
+        kind: "grid",
+        rows: [
+            RemoteRow { buttons: [b("Back", "combo:alt+left"), b("Reload", "combo:ctrl+r"), b("Forward", "combo:alt+right")] },
+            RemoteRow { buttons: [b("New Tab", "combo:ctrl+t"), b("Close Tab", "combo:ctrl+w"), b("Reopen", "combo:ctrl+shift+t")] },
+            RemoteRow { buttons: [b("Prev Tab", "combo:ctrl+pageup"), b("Address Bar", "combo:ctrl+l"), b("Next Tab", "combo:ctrl+pagedown")] },
+            RemoteRow { buttons: [b("Zoom -", "combo:ctrl+minus"), b("100%", "combo:ctrl+0"), b("Zoom +", "combo:ctrl+plus")] },
+        ],
+    })
+
+    // 9. Presentation
+    list.push(RemoteDef {
+        id: "presentation",
+        name: "Presentation",
+        category: "productivity",
+        description: "Slide deck controls, black screen, and navigation",
+        kind: "grid",
+        rows: [
+            RemoteRow { buttons: [b("Start (F5)", "key:f5"), b("Black Screen", "key:b"), b("End (Esc)", "key:esc")] },
+            RemoteRow { buttons: [b("Prev Slide", "key:left"), b("Next Slide", "key:right")] },
+            RemoteRow { buttons: [b("First", "key:home"), b("Last", "key:end")] },
+        ],
+    })
+
+    // 10. Shortcuts & Macros
+    list.push(RemoteDef {
+        id: "macros",
+        name: "Shortcuts & Macros",
+        category: "system",
+        description: "Clipboard, undo/redo, desktop, and window switching",
+        kind: "grid",
+        rows: [
+            RemoteRow { buttons: [b("Copy", "combo:ctrl+c"), b("Cut", "combo:ctrl+x"), b("Paste", "combo:ctrl+v")] },
+            RemoteRow { buttons: [b("Undo", "combo:ctrl+z"), b("Redo", "combo:ctrl+y"), b("Select All", "combo:ctrl+a")] },
+            RemoteRow { buttons: [b("Desktop", "combo:win+d"), b("Switch App", "combo:alt+tab"), b("Task View", "combo:win+tab")] },
+            RemoteRow { buttons: [b("Snip", "combo:win+shift+s"), b("Task Mgr", "combo:ctrl+shift+esc"), b("Close Win", "combo:alt+f4")] },
+        ],
+    })
+
+    // 11. Numpad
+    list.push(RemoteDef {
+        id: "numpad",
+        name: "Numpad",
+        category: "input",
+        description: "Numeric keypad with operators and Enter",
+        kind: "grid",
+        rows: [
+            RemoteRow { buttons: [b("7", "key:7"), b("8", "key:8"), b("9", "key:9"), b("⌫", "key:backspace")] },
+            RemoteRow { buttons: [b("4", "key:4"), b("5", "key:5"), b("6", "key:6"), b("-", "key:minus")] },
+            RemoteRow { buttons: [b("1", "key:1"), b("2", "key:2"), b("3", "key:3"), b("+", "key:plus")] },
+            RemoteRow { buttons: [b("0", "key:0"), b("Tab", "key:tab"), b("Enter", "key:enter")] },
+        ],
+    })
+
+    // 12. App Launcher
+    list.push(RemoteDef {
+        id: "launcher",
+        name: "App Launcher",
+        category: "apps",
+        description: "Quick-launch Windows apps",
+        kind: "grid",
+        rows: [
+            RemoteRow { buttons: [b("Explorer", "launch:explorer.exe"), b("Notepad", "launch:notepad.exe"), b("Calculator", "launch:calc.exe")] },
+            RemoteRow { buttons: [b("Terminal", "launch:wt.exe"), b("Task Manager", "launch:taskmgr.exe"), b("Settings", "launch:ms-settings:")] },
+        ],
+    })
+
+    list
+}
+
+pub fn lookup_combo_key(tok: str) -> Option<u16> {
+    if tok.len() == 1u64 {
+        let ch = tok.byte(0u64)
+        if ch >= 97u8 && ch <= 122u8 {
+            return Option.Some((ch - 32u8).to_u16())
+        }
+        if ch >= 65u8 && ch <= 90u8 {
+            return Option.Some(ch.to_u16())
+        }
+        if ch >= 48u8 && ch <= 57u8 {
+            return Option.Some(ch.to_u16())
+        }
+    }
+    match tok {
+        "plus" => Option.Some(0xBBu16),
+        "minus" => Option.Some(0xBDu16),
+        _ => lookup_vk(tok),
+    }
+}
+
+pub fn run_combo(combo: str) -> i32 needs { Win32Input } {
+    let parts = combo.split("+")
+    let vks = Vec.new<u16>()
+    let i = 0u64
+    while i < parts.len() {
+        match lookup_combo_key(parts[i]) {
+            Option.Some(vk) => vks.push(vk),
+            Option.None => return 0i32,
+        }
+        i = i + 1u64
+    }
+    if vks.is_empty() {
+        return 0i32
+    }
+    let total = 0i32
+    let j = 0u64
+    while j < vks.len() {
+        total = total + Win32Input.key_vk(vks[j], 1i32)
+        j = j + 1u64
+    }
+    let k = vks.len()
+    while k > 0u64 {
+        k = k - 1u64
+        total = total + Win32Input.key_vk(vks[k], 2i32)
+    }
+    total
+}
+
+pub fn dispatch_remote_action(action: str) -> i32 needs { Win32Input } {
+    if action.starts_with("key:") {
+        let name = action[4u64..action.len()]
+        match lookup_combo_key(name) {
+            Option.Some(vk) => return Win32Input.key_vk(vk, 0i32),
+            Option.None => return 0i32,
+        }
+    }
+    if action.starts_with("combo:") {
+        return run_combo(action[6u64..action.len()])
+    }
+    if action.starts_with("mouse:") {
+        let btn_name = action[6u64..action.len()]
+        return Win32Input.mouse_button(lookup_button(btn_name), 0i32)
+    }
+    if action.starts_with("power:") {
+        let kind = lookup_power(action[6u64..action.len()])
+        if kind == 0i32 { return 0i32 }
+        return Win32Input.power_action(kind)
+    }
+    if action.starts_with("launch:") {
+        let target = action[7u64..action.len()]
+        return shell_open(target)
+    }
+    0i32
+}
+
+test "builtin remotes and combo lookup" {
+    let list = builtin_remotes()
+    assert list.len() == 12u64
+    assert lookup_combo_key("c") == Option.Some(0x43u16)
+    assert lookup_combo_key("ctrl") == Option.Some(0x11u16)
+    assert lookup_combo_key("plus") == Option.Some(0xBBu16)
+}

@@ -1,0 +1,155 @@
+namespace pc_remote
+
+pub extern service Win32Input {
+    fn mouse_move(dx: i32, dy: i32) -> i32 = "pcr_mouse_move";
+    fn mouse_button(button: i32, action: i32) -> i32 = "pcr_mouse_button";
+    fn mouse_scroll(dx: i32, dy: i32) -> i32 = "pcr_mouse_scroll";
+    fn key_vk(vk: u16, action: i32) -> i32 = "pcr_key_vk";
+    fn key_unicode(code_unit: u16) -> i32 = "pcr_key_unicode";
+    fn power_action(kind: i32) -> i32 = "pcr_power_action";
+    fn screen_width() -> i32 = "pcr_screen_width";
+    fn screen_height() -> i32 = "pcr_screen_height";
+    fn cursor_x() -> i32 = "pcr_cursor_x";
+    fn cursor_y() -> i32 = "pcr_cursor_y";
+    fn logical_drives() -> u32 = "pcr_logical_drives";
+    fn mouse_abs_click(x: i32, y: i32, button: i32) -> i32 = "pcr_mouse_abs_click";
+    fn shell_open_bytes(utf8: [u8]) -> i32 = "pcr_shell_open";
+    fn capture_screen_rgba(@ptr mut out_rgba: [u8], dst_w: i32, dst_h: i32) -> i32 = "pcr_capture_screen_rgba";
+    fn clipboard_get(@ptr mut out_utf8: [u8], max_len: i32) -> i32 = "pcr_clipboard_get";
+    fn clipboard_set_bytes(utf8: [u8]) -> i32 = "pcr_clipboard_set";
+    fn hostname_bytes(@ptr mut out_utf8: [u8], max_len: i32) -> i32 = "pcr_hostname";
+    fn start_udp_services(http_port: u16) -> i32 = "pcr_start_udp_services";
+    fn udp_register_token_bytes(tok: [u8]) -> i32 = "pcr_udp_register_token";
+}
+
+pub fn shell_open(target: str) -> i32 needs { Win32Input } {
+    Win32Input.shell_open_bytes(std.bytes.of_str(target))
+}
+
+pub fn get_clipboard_text() -> str needs { Win32Input } {
+    let cap = 65536u64
+    let buf = Vec.filled<u8>(cap, 0u8)
+    let n = Win32Input.clipboard_get(mut buf.items.slice_mut(0u64, cap), cap.to_i32())
+    if n <= 0i32 {
+        return ""
+    }
+    let slice = buf.items.slice(0u64, n.to_u64())
+    let res = try std.text.from_utf8_slice(slice)
+    res.ok() ?? ""
+}
+
+pub fn set_clipboard_text(text: str) -> i32 needs { Win32Input } {
+    Win32Input.clipboard_set_bytes(std.bytes.of_str(text))
+}
+
+pub fn get_hostname() -> str needs { Win32Input } {
+    let cap = 256u64
+    let buf = Vec.filled<u8>(cap, 0u8)
+    let n = Win32Input.hostname_bytes(mut buf.items.slice_mut(0u64, cap), cap.to_i32())
+    if n <= 0i32 {
+        return "PC"
+    }
+    let slice = buf.items.slice(0u64, n.to_u64())
+    let res = try std.text.from_utf8_slice(slice)
+    res.ok() ?? "PC"
+}
+
+pub fn register_udp_token(tok: str) -> i32 needs { Win32Input } {
+    Win32Input.udp_register_token_bytes(std.bytes.of_str(tok))
+}
+
+pub fn lookup_vk(name: str) -> Option<u16> {
+    match name {
+        "backspace" => Option.Some(0x08u16),
+        "tab" => Option.Some(0x09u16),
+        "enter" | "return" => Option.Some(0x0Du16),
+        "shift" => Option.Some(0x10u16),
+        "ctrl" | "control" => Option.Some(0x11u16),
+        "alt" => Option.Some(0x12u16),
+        "esc" | "escape" => Option.Some(0x1Bu16),
+        "space" => Option.Some(0x20u16),
+        "pageup" => Option.Some(0x21u16),
+        "pagedown" => Option.Some(0x22u16),
+        "end" => Option.Some(0x23u16),
+        "home" => Option.Some(0x24u16),
+        "left" => Option.Some(0x25u16),
+        "up" => Option.Some(0x26u16),
+        "right" => Option.Some(0x27u16),
+        "down" => Option.Some(0x28u16),
+        "delete" | "del" => Option.Some(0x2Eu16),
+        "win" | "super" => Option.Some(0x5Bu16),
+        "f1" => Option.Some(0x70u16),
+        "f2" => Option.Some(0x71u16),
+        "f3" => Option.Some(0x72u16),
+        "f4" => Option.Some(0x73u16),
+        "f5" => Option.Some(0x74u16),
+        "f6" => Option.Some(0x75u16),
+        "f7" => Option.Some(0x76u16),
+        "f8" => Option.Some(0x77u16),
+        "f9" => Option.Some(0x78u16),
+        "f10" => Option.Some(0x79u16),
+        "f11" => Option.Some(0x7Au16),
+        "f12" => Option.Some(0x7Bu16),
+        "volume_mute" | "mute" => Option.Some(0xADu16),
+        "volume_down" | "vol_down" => Option.Some(0xAEu16),
+        "volume_up" | "vol_up" => Option.Some(0xAFu16),
+        "media_next" | "next" => Option.Some(0xB0u16),
+        "media_prev" | "previous" => Option.Some(0xB1u16),
+        "media_stop" | "stop" => Option.Some(0xB2u16),
+        "media_play_pause" | "play_pause" => Option.Some(0xB3u16),
+        _ => Option.None,
+    }
+}
+
+pub fn lookup_button(name: str) -> i32 {
+    match name {
+        "right" => 1i32,
+        "middle" => 2i32,
+        _ => 0i32,
+    }
+}
+
+pub fn lookup_action(name: str) -> i32 {
+    match name {
+        "down" => 1i32,
+        "up" => 2i32,
+        "double" => 3i32,
+        _ => 0i32,
+    }
+}
+
+pub fn lookup_power(name: str) -> i32 {
+    match name {
+        "lock" => 1i32,
+        "sleep" => 2i32,
+        "hibernate" => 3i32,
+        "monitor_off" => 4i32,
+        "logoff" => 5i32,
+        _ => 0i32,
+    }
+}
+
+pub fn type_text(text: str) -> i32 needs { Win32Input } {
+    let sent = 0i32
+    for ch in text.chars() {
+        if ch <= 0xFFFFu32 {
+            sent = sent + Win32Input.key_unicode(ch.to_u16())
+        } else {
+            let cp = ch - 0x10000u32
+            let hi = (0xD800u32 + (cp >> 10u32)).to_u16()
+            let lo = (0xDC00u32 + (cp & 0x3FFu32)).to_u16()
+            sent = sent + Win32Input.key_unicode(hi)
+            sent = sent + Win32Input.key_unicode(lo)
+        }
+    }
+    sent
+}
+
+test "vk lookup" {
+    assert lookup_vk("play_pause") == Option.Some(0xB3u16)
+    assert lookup_vk("volume_up") == Option.Some(0xAFu16)
+    assert lookup_vk("enter") == Option.Some(0x0Du16)
+    assert lookup_vk("nonexistent") == Option.None
+    assert lookup_power("lock") == 1i32
+    assert lookup_power("unknown") == 0i32
+}

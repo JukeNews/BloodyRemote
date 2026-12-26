@@ -1,0 +1,81 @@
+namespace pc_remote
+
+pub struct AuthState {
+    pub pin: str
+    pub tokens: Set<str>
+    pub next_seq: u64
+}
+
+pub fn hex_of_bytes(data: [u8]) -> str {
+    let digits = "0123456789abcdef"
+    let out = ""
+    let i = 0u64
+    while i < data.len() {
+        let b = data[i].to_u64()
+        let hi = b >> 4u64
+        let lo = b & 0x0Fu64
+        out.push(digits[hi..(hi + 1u64)])
+        out.push(digits[lo..(lo + 1u64)])
+        i = i + 1u64
+    }
+    out
+}
+
+pub fn hash_token(token: str) -> str {
+    let digest = std.crypto.sha256(std.bytes.of_str(token))
+    hex_of_bytes(digest)
+}
+
+pub fn format_pin(n: u64) -> str {
+    let raw = std.text.show(n % 1_000_000u64)
+    let out = ""
+    let pad = 6u64 - raw.len()
+    let i = 0u64
+    while i < pad {
+        out.push("0")
+        i = i + 1u64
+    }
+    out.push(raw)
+    out
+}
+
+pub fn AuthState.new_with_pin(move pin: str) -> AuthState {
+    AuthState {
+        pin: move pin,
+        tokens: Set.new<str>(),
+        next_seq: 1u64,
+    }
+}
+
+pub fn AuthState.pair(mut state: AuthState, pin: str, device: str, salt: u64) -> Option<str> {
+    if pin != state.pin {
+        return Option.None
+    }
+    let seq = state.next_seq
+    state.next_seq = seq + 1u64
+    let seed = "pcr:${device}:${seq}:${salt}"
+    let raw_token = hash_token(seed)
+    let hashed = hash_token(raw_token)
+    state.tokens.insert(move hashed)
+    Option.Some(move raw_token)
+}
+
+pub fn AuthState.verify(state: AuthState, token: str) -> bool {
+    if token.is_empty() {
+        return false
+    }
+    let hashed = hash_token(token)
+    state.tokens.contains(hashed)
+}
+
+test "auth pair and verify" {
+    let auth = AuthState.new_with_pin("123456")
+    assert auth.pair("000000", "phone", 42u64).is_none()
+    let tok_opt = auth.pair("123456", "phone", 42u64)
+    assert tok_opt.is_some()
+    let tok = tok_opt ?? ""
+    assert tok.len() == 64u64
+    assert auth.verify(tok)
+    assert !auth.verify("wrong-token")
+    assert format_pin(42u64) == "000042"
+}

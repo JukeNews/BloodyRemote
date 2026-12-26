@@ -1,0 +1,83 @@
+namespace pc_remote
+
+@derive(std.Json)
+pub struct FileEntry {
+    pub name: str
+    pub path: str
+    pub is_dir: bool
+}
+
+@derive(std.Json)
+pub struct FilesResp {
+    pub ok: bool = true
+    pub path: str
+    pub parent: str = ""
+    pub entries: Vec<FileEntry>
+}
+
+@derive(std.Json)
+pub struct OpenFileReq {
+    pub path: str
+}
+
+pub fn list_drives() -> Vec<FileEntry> needs { Win32Input } {
+    let mask = Win32Input.logical_drives()
+    let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let out = Vec.new<FileEntry>()
+    let i = 0u64
+    while i < 26u64 {
+        let bit = 1u32 << i.to_u32()
+        if (mask & bit) != 0u32 {
+            let ch = letters[i..(i + 1u64)]
+            let drive = "${ch}:\\"
+            out.push(FileEntry {
+                name: drive.clone(),
+                path: move drive,
+                is_dir: true,
+            })
+        }
+        i = i + 1u64
+    }
+    out
+}
+
+pub fn list_directory(dir_path: str) -> FilesResp needs { std.sys.Fs, Win32Input } {
+    if dir_path.is_empty() {
+        return FilesResp {
+            ok: true,
+            path: "",
+            parent: "",
+            entries: list_drives(),
+        }
+    }
+    let raw = try { std.sys.Fs.list(dir_path)? } catch { std.sys.IoError { .. } => return FilesResp {
+        ok: false,
+        path: dir_path.clone(),
+        parent: "",
+        entries: [],
+    } }
+
+    let entries = Vec.new<FileEntry>()
+    let i = 0u64
+    while i < raw.len() {
+        let item = raw[i]
+        let sep = if dir_path.ends_with("\\") || dir_path.ends_with("/") { "" } else { "\\" }
+        let full = "${dir_path}${sep}${item.name}"
+        let is_dir = item.kind == std.sys.FileKind.Dir
+        entries.push(FileEntry {
+            name: item.name.clone(),
+            path: move full,
+            is_dir: is_dir,
+        })
+        i = i + 1u64
+    }
+
+    let parent_opt: Option<str> = try { Option.Some(std.path.parent(dir_path)?) } catch { std.NotFound { .. } => Option<str>.None }
+    let parent = parent_opt ?? ""
+    FilesResp {
+        ok: true,
+        path: dir_path.clone(),
+        parent: move parent,
+        entries: move entries,
+    }
+}

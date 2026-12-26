@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_play_pause"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/sc_play_pause">
+        <intent
+            android:action="com.pcremote.app.QUICK_ACTION"
+            android:targetPackage="com.pcremote.app"
+            android:targetClass="com.pcremote.app.MainActivity">
+            <extra android:name="action" android:value="key:media_play_pause" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_mute"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/sc_mute">
+        <intent
+            android:action="com.pcremote.app.QUICK_ACTION"
+            android:targetPackage="com.pcremote.app"
+            android:targetClass="com.pcremote.app.MainActivity">
+            <extra android:name="action" android:value="key:volume_mute" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_lock"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/sc_lock">
+        <intent
+            android:action="com.pcremote.app.QUICK_ACTION"
+            android:targetPackage="com.pcremote.app"
+            android:targetClass="com.pcremote.app.MainActivity">
+            <extra android:name="action" android:value="power:lock" />
+        </intent>
+    </shortcut>
+</shortcuts>

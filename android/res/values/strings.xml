@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PC Remote</string>
+    <string name="sc_play_pause">Play / Pause</string>
+    <string name="sc_mute">Mute PC</string>
+    <string name="sc_lock">Lock PC</string>
+</resources>

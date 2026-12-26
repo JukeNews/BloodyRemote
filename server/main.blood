@@ -1,0 +1,362 @@
+namespace pc_remote
+
+pub const DEFAULT_PORT: u16 = 9520u16
+
+priv fn resolve_port() -> u16 needs { std.sys.Env } {
+    let args = std.os.args()
+    let i = 0u64
+    while i + 1u64 < args.len() {
+        if args[i] == "--port" {
+            let p = try { std.num.parse_u64(args[i + 1u64])? } catch { std.Malformed { .. } => 0u64, std.Overflow { .. } => 0u64 }
+            if p >= 1u64 && p <= 65535u64 {
+                return p.to_u16()
+            }
+        }
+        i = i + 1u64
+    }
+    DEFAULT_PORT
+}
+
+@derive(std.Json)
+pub struct HealthResp {
+    pub ok: bool
+    pub name: str
+    pub hostname: str
+    pub version: str
+    pub screen_width: i32
+    pub screen_height: i32
+    pub udp_port: u16
+    pub auth_required: bool
+}
+
+@derive(std.Json)
+pub struct PairReq {
+    pub pin: str
+    pub device: str = "unknown"
+}
+
+@derive(std.Json)
+pub struct PairResp {
+    pub ok: bool
+    pub token: str
+    pub udp_port: u16
+}
+
+@derive(Copy, std.Json)
+pub struct OkResp {
+    pub ok: bool
+    pub count: i32 = 0i32
+}
+
+@derive(std.Json)
+pub struct ErrResp {
+    pub ok: bool = false
+    pub error: str
+}
+
+@derive(Copy, std.Json)
+pub struct MouseMoveReq {
+    pub dx: i32
+    pub dy: i32
+}
+
+@derive(std.Json)
+pub struct MouseButtonReq {
+    pub button: str = "left"
+    pub action: str = "click"
+}
+
+@derive(Copy, std.Json)
+pub struct MouseScrollReq {
+    pub dx: i32 = 0i32
+    pub dy: i32 = 0i32
+}
+
+@derive(Copy, std.Json)
+pub struct MouseAbsReq {
+    pub x: i32
+    pub y: i32
+    pub button: i32 = 0i32
+}
+
+@derive(std.Json)
+pub struct KeyReq {
+    pub key: str = ""
+    pub vk: u16 = 0u16
+    pub action: str = "tap"
+}
+
+@derive(std.Json)
+pub struct TextReq {
+    pub text: str
+}
+
+@derive(std.Json)
+pub struct PowerReq {
+    pub action: str
+}
+
+@derive(std.Json)
+pub struct ListFilesReq {
+    pub path: str = ""
+}
+
+@derive(std.Json)
+pub struct ClipboardResp {
+    pub ok: bool = true
+    pub text: str
+}
+
+const ROUTE_INDEX: u32 = 1u32
+const ROUTE_HEALTH: u32 = 2u32
+const ROUTE_PAIR: u32 = 3u32
+const ROUTE_MOUSE_MOVE: u32 = 4u32
+const ROUTE_MOUSE_BUTTON: u32 = 5u32
+const ROUTE_MOUSE_SCROLL: u32 = 6u32
+const ROUTE_MOUSE_ABS: u32 = 7u32
+const ROUTE_KEY: u32 = 8u32
+const ROUTE_TEXT: u32 = 9u32
+const ROUTE_POWER: u32 = 10u32
+const ROUTE_REMOTES: u32 = 11u32
+const ROUTE_REMOTE_RUN: u32 = 12u32
+const ROUTE_FILES_LIST: u32 = 13u32
+const ROUTE_FILES_OPEN: u32 = 14u32
+const ROUTE_SCREEN_FRAME: u32 = 15u32
+const ROUTE_SCREEN_META: u32 = 16u32
+const ROUTE_CLIPBOARD_GET: u32 = 17u32
+const ROUTE_CLIPBOARD_SET: u32 = 18u32
+
+pub service ServerState {
+    fn check_token(token: str) -> bool
+    fn pair_device(pin: str, device: str) -> Option<str>
+}
+
+pub layer LiveServerState(auth: std.sync.Shared<std.sync.Mutex<AuthState>>): ServerState needs { std.sys.Clock } {
+    fn check_token(token: str) -> bool {
+        auth.with_mutex(|mut st: AuthState| -> bool {
+            st.verify(token)
+        })
+    }
+
+    fn pair_device(pin: str, device: str) -> Option<str> {
+        let salt = std.perf.now_ns()
+        auth.with_mutex(|mut st: AuthState| -> Option<str> {
+            st.pair(pin, device, salt)
+        })
+    }
+}
+
+priv fn json_err(status: u16, move msg: str) -> http.Response {
+    http.Response.json(status, ErrResp { ok: false, error: move msg })
+}
+
+priv fn query_token(req: http.Request) -> Option<str> {
+    let q = try { std.text.from_utf8_slice(req.query())? } catch { std.Malformed { .. } => return Option<str>.None }
+    let parts = q.split("&")
+    let i = 0u64
+    while i < parts.len() {
+        if parts[i].starts_with("token=") {
+            return Option.Some(parts[i][6u64..parts[i].len()].clone())
+        }
+        i = i + 1u64
+    }
+    Option<str>.None
+}
+
+priv fn require_auth(req: http.Request) -> bool needs { ServerState } {
+    match req.bearer() {
+        Option.Some(tok) => ServerState.check_token(tok),
+        Option.None => match query_token(req) {
+            Option.Some(tok) => ServerState.check_token(tok),
+            Option.None => false,
+        },
+    }
+}
+
+priv fn body_str(req: http.Request) -> Option<str> {
+    try { Option.Some(std.text.from_utf8_slice(req.body_bytes())?) } catch { std.Malformed { .. } => Option<str>.None }
+}
+
+pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(http.Method.Get, "/", ROUTE_INDEX)?
+        b.add(http.Method.Get, "/api/health", ROUTE_HEALTH)?
+        b.add(http.Method.Post, "/api/pair", ROUTE_PAIR)?
+        b.add(http.Method.Post, "/api/input/mouse/move", ROUTE_MOUSE_MOVE)?
+        b.add(http.Method.Post, "/api/input/mouse/button", ROUTE_MOUSE_BUTTON)?
+        b.add(http.Method.Post, "/api/input/mouse/scroll", ROUTE_MOUSE_SCROLL)?
+        b.add(http.Method.Post, "/api/input/mouse/abs", ROUTE_MOUSE_ABS)?
+        b.add(http.Method.Post, "/api/input/key", ROUTE_KEY)?
+        b.add(http.Method.Post, "/api/input/text", ROUTE_TEXT)?
+        b.add(http.Method.Post, "/api/power", ROUTE_POWER)?
+        b.add(http.Method.Get, "/api/remotes", ROUTE_REMOTES)?
+        b.add(http.Method.Post, "/api/remotes/run", ROUTE_REMOTE_RUN)?
+        b.add(http.Method.Post, "/api/files/list", ROUTE_FILES_LIST)?
+        b.add(http.Method.Post, "/api/files/open", ROUTE_FILES_OPEN)?
+        b.add(http.Method.Get, "/api/screen/frame", ROUTE_SCREEN_FRAME)?
+        b.add(http.Method.Get, "/api/screen/meta", ROUTE_SCREEN_META)?
+        b.add(http.Method.Get, "/api/clipboard", ROUTE_CLIPBOARD_GET)?
+        b.add(http.Method.Post, "/api/clipboard", ROUTE_CLIPBOARD_SET)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        let rid = req.route_id()
+        if rid == ROUTE_INDEX {
+            let page: Option<str> = try { Option.Some(std.sys.Fs.read_text("web/index.html")?) } catch { std.sys.IoError { .. } => Option<str>.None, std.Malformed { .. } => Option<str>.None }
+            match page {
+                Option.Some(html_text) => return http.Response.text(200u16, move html_text).with_content_type("text/html; charset=utf-8"),
+                Option.None => return http.Response.text(404u16, "web/index.html not found"),
+            }
+        }
+        if rid == ROUTE_HEALTH {
+            return http.Response.json(200u16, HealthResp {
+                ok: true,
+                name: "PC Remote",
+                hostname: get_hostname(),
+                version: "1.0.0",
+                screen_width: Win32Input.screen_width(),
+                screen_height: Win32Input.screen_height(),
+                udp_port: 9522u16,
+                auth_required: true,
+            })
+        }
+
+        if rid == ROUTE_PAIR {
+            let Option.Some(raw) = body_str(req) else { return json_err(400u16, "invalid utf8") }
+            let parsed = try { std.json.decode<PairReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            match ServerState.pair_device(parsed.pin, parsed.device) {
+                Option.Some(tok) => {
+                    let _ = register_udp_token(tok)
+                    return http.Response.json(200u16, PairResp { ok: true, token: move tok, udp_port: 9522u16 })
+                }
+                Option.None => return json_err(401u16, "invalid pin"),
+            }
+        }
+
+        if !require_auth(req) {
+            return json_err(401u16, "unauthorized")
+        }
+
+        if rid == ROUTE_REMOTES {
+            return http.Response.json(200u16, RemotesResp { ok: true, remotes: builtin_remotes() })
+        }
+        if rid == ROUTE_SCREEN_META {
+            return http.Response.json(200u16, ScreenMetaResp {
+                ok: true,
+                width: Win32Input.screen_width(),
+                height: Win32Input.screen_height(),
+                cursor_x: Win32Input.cursor_x(),
+                cursor_y: Win32Input.cursor_y(),
+            })
+        }
+        if rid == ROUTE_SCREEN_FRAME {
+            match capture_jpeg(960i32, 65u32) {
+                Option.Some(jpeg) => return http.Response.bytes(200u16, move jpeg)
+                    .with_content_type("image/jpeg")
+                    .with_header("Cache-Control", "no-store"),
+                Option.None => return json_err(500u16, "screen capture failed"),
+            }
+        }
+        if rid == ROUTE_CLIPBOARD_GET {
+            return http.Response.json(200u16, ClipboardResp { ok: true, text: get_clipboard_text() })
+        }
+
+        let Option.Some(raw) = body_str(req) else { return json_err(400u16, "invalid utf8") }
+        if rid == ROUTE_CLIPBOARD_SET {
+            let p = try { std.json.decode<TextReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let n = set_clipboard_text(p.text)
+            return http.Response.json(200u16, OkResp { ok: n != 0i32, count: n })
+        }
+        if rid == ROUTE_MOUSE_MOVE {
+            let p = try { std.json.decode<MouseMoveReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let n = Win32Input.mouse_move(p.dx, p.dy)
+            return http.Response.json(200u16, OkResp { ok: true, count: n })
+        }
+        if rid == ROUTE_MOUSE_BUTTON {
+            let p = try { std.json.decode<MouseButtonReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let n = Win32Input.mouse_button(lookup_button(p.button), lookup_action(p.action))
+            return http.Response.json(200u16, OkResp { ok: true, count: n })
+        }
+        if rid == ROUTE_MOUSE_SCROLL {
+            let p = try { std.json.decode<MouseScrollReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let n = Win32Input.mouse_scroll(p.dx, p.dy)
+            return http.Response.json(200u16, OkResp { ok: true, count: n })
+        }
+        if rid == ROUTE_MOUSE_ABS {
+            let p = try { std.json.decode<MouseAbsReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let n = Win32Input.mouse_abs_click(p.x, p.y, p.button)
+            return http.Response.json(200u16, OkResp { ok: true, count: n })
+        }
+        if rid == ROUTE_KEY {
+            let p = try { std.json.decode<KeyReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let vk = if p.vk != 0u16 {
+                p.vk
+            } else {
+                match lookup_combo_key(p.key) {
+                    Option.Some(code) => code,
+                    Option.None => return json_err(400u16, "unknown key"),
+                }
+            }
+            let n = Win32Input.key_vk(vk, lookup_action(p.action))
+            return http.Response.json(200u16, OkResp { ok: true, count: n })
+        }
+        if rid == ROUTE_TEXT {
+            let p = try { std.json.decode<TextReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let n = type_text(p.text)
+            return http.Response.json(200u16, OkResp { ok: true, count: n })
+        }
+        if rid == ROUTE_POWER {
+            let p = try { std.json.decode<PowerReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let kind = lookup_power(p.action)
+            if kind == 0i32 {
+                return json_err(400u16, "unknown power action")
+            }
+            let n = Win32Input.power_action(kind)
+            return http.Response.json(200u16, OkResp { ok: n != 0i32, count: n })
+        }
+        if rid == ROUTE_REMOTE_RUN {
+            let p = try { std.json.decode<RunActionReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let n = dispatch_remote_action(p.action)
+            return http.Response.json(200u16, OkResp { ok: n != 0i32, count: n })
+        }
+        if rid == ROUTE_FILES_LIST {
+            let p = try { std.json.decode<ListFilesReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            return http.Response.json(200u16, list_directory(p.path))
+        }
+        if rid == ROUTE_FILES_OPEN {
+            let p = try { std.json.decode<OpenFileReq>(raw)? } catch { std.json.Bad { .. } => return json_err(400u16, "invalid json") }
+            let n = shell_open(p.path)
+            return http.Response.json(200u16, OkResp { ok: n != 0i32, count: n })
+        }
+
+        json_err(404u16, "not found")
+    }
+}
+
+pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
+    provide { std.sys.Host } {
+        let port = resolve_port()
+        let pin_num = std.rand.below(1_000_000u64)?
+        let pin = format_pin(pin_num)
+
+        provide { Win32Input } {
+            let _ = Win32Input.start_udp_services(port)
+            let host = get_hostname()
+            std.sys.Stdio.write_out("PC Remote Server v1.0.0 (Blood) — ${host}\n")?
+            std.sys.Stdio.write_out("HTTP/PWA:      http://0.0.0.0:${port}\n")?
+            std.sys.Stdio.write_out("LAN Discovery: UDP 9521 | Fast Input: UDP 9522\n")?
+            std.sys.Stdio.write_out("Pairing PIN:   ${pin}\n")?
+
+            let auth = std.sync.Shared.new_mutex(AuthState.new_with_pin(move pin))
+            defer std.sync.Shared.release_mutex(move auth)
+            let opts = http.ServeOptions {
+                addr: http.ANY_ADDR,
+            }
+            let auth_ref = auth.share()
+            defer std.sync.Shared.release_mutex(move auth_ref)
+            provide { LiveServerState(auth_ref), PcRemoteApp } {
+                http.serve_with(port, opts, |_ms: u64| -> http.TickAction { http.TickAction.Continue })?
+            }
+        }
+    }
+}

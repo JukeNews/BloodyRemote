@@ -1,0 +1,37 @@
+namespace pc_remote
+
+@derive(Copy, std.Json)
+pub struct ScreenMetaResp {
+    pub ok: bool
+    pub width: i32
+    pub height: i32
+    pub cursor_x: i32
+    pub cursor_y: i32
+}
+
+pub fn capture_jpeg(max_w: i32, quality: u32) -> Option<Vec<u8>> needs { Win32Input } {
+    let src_w = Win32Input.screen_width()
+    let src_h = Win32Input.screen_height()
+    if src_w <= 0i32 || src_h <= 0i32 {
+        return Option.None
+    }
+    let dst_w = if src_w > max_w { max_w } else { src_w }
+    let dst_h = ((src_h.to_i64() * dst_w.to_i64()) / src_w.to_i64()).to_i32()
+    if dst_w <= 0i32 || dst_h <= 0i32 {
+        return Option.None
+    }
+
+    let byte_len = dst_w.to_u64() * dst_h.to_u64() * 4u64
+    let buf = Vec.filled<u8>(byte_len, 0u8)
+    let ok = Win32Input.capture_screen_rgba(mut buf.items.slice_mut(0u64, byte_len), dst_w, dst_h)
+    if ok == 0i32 {
+        return Option.None
+    }
+    let img = image.Image {
+        w: dst_w.to_u32(),
+        h: dst_h.to_u32(),
+        pixels: move buf,
+    }
+    let res = try image.jpeg_encode_420(img, quality)
+    res.ok()
+}

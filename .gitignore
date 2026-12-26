@@ -1,0 +1,16 @@
+# Blood build & dependency caches
+server/.blood/
+server/*.exe
+server/*.pdb
+server/*.obj
+
+# Android build outputs & signing keys
+android/build/
+android/*.apk
+android/*.idsig
+android/*.keystore
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
