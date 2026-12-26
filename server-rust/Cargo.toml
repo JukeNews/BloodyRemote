@@ -3,7 +3,7 @@ name = "bloody-remote-server"
 version = "1.2.0"
 edition = "2021"
 description = "Cross-platform drop-in Rust alternative server for Bloody Remote (100% wire-compatible with Blood server, Android, iOS, and Web PWA)"
-license = "MIT"
+license-file = "../LICENSE"
 
 [dependencies]
 tiny_http = "0.12"

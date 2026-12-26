@@ -98,4 +98,4 @@ open BloodyRemote.xcodeproj
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+MIT + NO CLAUDE License (`MITNC-1.0`) — see [LICENSE](LICENSE).
