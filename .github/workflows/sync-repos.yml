@@ -1,4 +1,4 @@
-name: Sync Private and Public Repos
+name: Bidirectional Repo Sync
 
 on:
   push:
@@ -6,35 +6,37 @@ on:
       - main
     tags:
       - 'v*'
+  schedule:
+    - cron: '*/5 * * * *'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 concurrency:
   group: repo-sync
   cancel-in-progress: false
 
 jobs:
+  # Runs exclusively on the public mirror (free GitHub Actions minutes; zero private-repo quota).
+  # Syncs commits and tags in BOTH directions between JukeNews/BloodyRemote (public)
+  # and JukeNews/Bloody-Remote (private).
   sync:
+    if: github.repository == 'JukeNews/BloodyRemote'
     runs-on: ubuntu-latest
     steps:
-      - name: Determine peer repository
-        id: peer
-        run: |
-          if [ "${{ github.repository }}" = "JukeNews/Bloody-Remote" ]; then
-            echo "repo=JukeNews/BloodyRemote" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.repository }}" = "JukeNews/BloodyRemote" ]; then
-            echo "repo=JukeNews/Bloody-Remote" >> "$GITHUB_OUTPUT"
-          else
-            echo "Unrecognized repository ${{ github.repository }}; skipping sync."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Checkout public repo (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
 
-      - name: Configure SSH deploy key
-        if: steps.peer.outputs.skip != 'true'
+      - name: Configure SSH deploy key for private repo
         env:
           SYNC_DEPLOY_KEY: ${{ secrets.SYNC_DEPLOY_KEY }}
         run: |
           if [ -z "$SYNC_DEPLOY_KEY" ]; then
-            echo "::error::SYNC_DEPLOY_KEY secret is not configured."
+            echo "::error::SYNC_DEPLOY_KEY secret is not configured on JukeNews/BloodyRemote."
             exit 1
           fi
           mkdir -p ~/.ssh
@@ -43,42 +45,52 @@ jobs:
           chmod 600 ~/.ssh/sync_deploy_key
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
 
-      - name: Checkout full history
-        if: steps.peer.outputs.skip != 'true'
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Sync main branch and tags to peer
-        if: steps.peer.outputs.skip != 'true'
+      - name: Bidirectional sync (main + tags)
         env:
           GIT_SSH_COMMAND: "ssh -i ~/.ssh/sync_deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
-          PEER_REPO: ${{ steps.peer.outputs.repo }}
         run: |
-          PEER_URL="git@github.com:${PEER_REPO}.git"
-          git remote add peer "$PEER_URL"
-          git fetch peer main --tags
+          git config user.name "JukeNews"
+          git config user.email "206353371+Tralalerotralala-png@users.noreply.github.com"
 
-          LOCAL_SHA="$(git rev-parse HEAD)"
-          PEER_MAIN_SHA="$(git rev-parse refs/remotes/peer/main 2>/dev/null || true)"
+          git remote add private git@github.com:JukeNews/Bloody-Remote.git
+          git fetch origin main --tags
+          git fetch private main --tags
 
-          if [[ "${{ github.ref }}" == refs/heads/main ]] || [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            if [ "$LOCAL_SHA" = "$PEER_MAIN_SHA" ]; then
-              echo "Peer main is already in sync at $LOCAL_SHA — skipping branch push."
-            elif [ -n "$PEER_MAIN_SHA" ] && git merge-base --is-ancestor "$LOCAL_SHA" "$PEER_MAIN_SHA"; then
-              echo "Local HEAD ($LOCAL_SHA) is already an ancestor of peer/main ($PEER_MAIN_SHA) — skipping branch push."
-            else
-              echo "Pushing main ($LOCAL_SHA) -> $PEER_REPO"
-              git push peer HEAD:refs/heads/main
-            fi
+          PUB_SHA="$(git rev-parse refs/remotes/origin/main)"
+          PRIV_SHA="$(git rev-parse refs/remotes/private/main)"
+          echo "Public  main: $PUB_SHA"
+          echo "Private main: $PRIV_SHA"
+
+          if [ "$PUB_SHA" = "$PRIV_SHA" ]; then
+            echo "Branches are already in sync at $PUB_SHA."
+          elif git merge-base --is-ancestor "$PRIV_SHA" "$PUB_SHA"; then
+            echo "Public is ahead -> pushing main to private repo"
+            git push private "refs/remotes/origin/main:refs/heads/main"
+          elif git merge-base --is-ancestor "$PUB_SHA" "$PRIV_SHA"; then
+            echo "Private is ahead -> pushing main to public repo"
+            git push origin "refs/remotes/private/main:refs/heads/main"
+          else
+            echo "Branches diverged -> merging private/main into public/main and pushing to both"
+            git checkout -B main "$PUB_SHA"
+            git merge --no-edit "$PRIV_SHA" -m "Sync: merge JukeNews/Bloody-Remote into JukeNews/BloodyRemote"
+            git push origin main
+            git push private main
           fi
 
-          # Sync any missing tags without overwriting existing tags
-          LOCAL_TAGS="$(git tag -l)"
-          PEER_TAGS="$(git ls-remote --tags peer | awk '{print $2}' | sed 's|refs/tags/||' | sed 's|\^{}||' | sort -u)"
-          for tag in $LOCAL_TAGS; do
-            if ! echo "$PEER_TAGS" | grep -Fxq "$tag"; then
-              echo "Pushing tag $tag -> $PEER_REPO"
-              git push peer "refs/tags/$tag:refs/tags/$tag"
+          # Sync tags bidirectionally without overwriting existing tags
+          PUB_TAGS="$(git ls-remote --tags origin | awk '{print $2}' | sed 's|refs/tags/||' | sed 's|\^{}||' | sort -u)"
+          PRIV_TAGS="$(git ls-remote --tags private | awk '{print $2}' | sed 's|refs/tags/||' | sed 's|\^{}||' | sort -u)"
+
+          for tag in $PUB_TAGS; do
+            if ! echo "$PRIV_TAGS" | grep -Fxq "$tag"; then
+              echo "Pushing tag $tag -> private"
+              git push private "refs/tags/$tag:refs/tags/$tag"
+            fi
+          done
+
+          for tag in $PRIV_TAGS; do
+            if ! echo "$PUB_TAGS" | grep -Fxq "$tag"; then
+              echo "Pushing tag $tag -> public"
+              git push origin "refs/tags/$tag:refs/tags/$tag"
             fi
           done
