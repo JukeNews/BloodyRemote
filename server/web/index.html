@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0B0D12" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -26,7 +26,7 @@
   header h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 7px; }
   .sub { font-size: 11px; color: var(--muted); }
   main { flex: 1; padding: 14px; max-width: 720px; width: 100%; margin: 0 auto; }
-  nav { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(19,22,30,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); position: sticky; bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+  nav { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); background: rgba(19,22,30,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); position: sticky; bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
   nav button { background: none; border: none; color: var(--muted); padding: 11px 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   nav button span.ic { font-size: 16px; line-height: 1; }
   nav button.active { color: var(--accent-hi); }
@@ -53,6 +53,21 @@
   .kofi-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, rgba(225,29,72,.12), rgba(255,94,91,.07)); border: 1px solid rgba(244,63,94,.32); border-radius: 14px; padding: 12px 14px; text-decoration: none; color: var(--fg); }
   .kofi-card small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
   .kofi-pill { flex: 0 0 auto; background: var(--kofi); color: #fff; font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 999px; }
+  .setting { display: flex; gap: 12px; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 600; }
+  .setting select { color: var(--fg); background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-height: 44px; font: inherit; }
+  .setting select:focus-visible, button:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+  .group-label { margin: 0 0 12px; color: var(--muted); font-size: 14px; font-weight: 600; }
+  .row > *, .brand, nav button { min-width: 0; overflow-wrap: anywhere; }
+  .row .btn { min-height: 44px; }
+  #pad { text-align: center; padding: 12px; }
+  #tab-power .card + .group-label { margin: 20px 0 10px 4px; }
+  #pair-view .setting { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .remote-item, .file-row { width: 100%; border: none; border-bottom: 1px solid var(--border); background: none; font: inherit; text-align: left; color: inherit; gap: 10px; overflow-wrap: anywhere; }
+  @media (max-width: 380px) {
+    nav button { font-size: 10px; padding-inline: 1px; }
+    .row .btn { padding-inline: 5px; font-size: 12px; }
+    #fs-screen .btn.sm { padding-inline: 6px !important; }
+  }
 </style>
 </head>
 <body>
@@ -76,6 +91,9 @@
     </div>
     <button class="btn primary" onclick="doPair()">Connect</button>
     <p id="pair-err" style="color:var(--danger);font-size:13px;margin:8px 0 0;"></p>
+    <label class="setting"><span>Language</span>
+        <select class="language"><option value="en">English</option><option value="es">Spanish</option></select>
+      </label>
   </section>
 
   <section id="tab-pad" class="hidden">
@@ -111,7 +129,7 @@
     <div id="remote-list" class="card"></div>
     <div id="remote-detail" class="card hidden">
       <div class="row" style="align-items:center;margin-bottom:12px;">
-        <button class="btn sm" style="flex:0 0 80px;" onclick="closeRemote()">← Back</button>
+        <button class="btn sm" style="flex:0 0 auto;width:auto;" onclick="closeRemote()">← Back</button>
         <strong id="remote-title" style="padding-left:8px;font-size:16px;"></strong>
       </div>
       <div id="remote-grid"></div>
@@ -122,7 +140,7 @@
     <div class="card">
       <div class="row" style="align-items:center;margin-bottom:10px;">
         <button class="btn sm" style="flex:0 0 68px;" onclick="filesUp()">↑ Up</button>
-        <button class="btn sm" style="flex:0 0 78px;" onclick="loadFiles('')">Drives</button>
+        <button class="btn sm" style="flex:0 0 auto;width:auto;" onclick="loadFiles('')">Drives</button>
         <span id="files-path" style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
       </div>
       <div id="files-list"></div>
@@ -143,11 +161,11 @@
   <div id="fs-screen" class="hidden" style="position:fixed;inset:0;z-index:100;background:#000;touch-action:none;overflow:hidden;">
     <img id="fs-img" alt="Desktop Mirror" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center center;" onclick="fsScreenClick(event)" />
     <div style="position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:6px;background:rgba(11,13,18,.88);border:1px solid rgba(225,29,72,.7);padding:5px 8px;border-radius:999px;z-index:102;">
-      <button class="btn sm" style="width:auto;padding:6px 10px;" onclick="toggleFsKb()">⌨</button>
+      <button class="btn sm" style="width:auto;padding:6px 10px;" aria-label="Keyboard" onclick="toggleFsKb()">⌨</button>
       <button id="fs-autokb" class="btn primary sm" style="width:auto;padding:6px 10px;" onclick="toggleFsAutoKb()">Auto-KB</button>
       <button id="fs-rclick" class="btn sm" style="width:auto;padding:6px 10px;" onclick="toggleFsRClick()">R-Click</button>
       <button class="btn sm" style="width:auto;padding:6px 10px;" onclick="resetFsZoom()">1:1</button>
-      <button class="btn danger sm" style="width:auto;padding:6px 10px;" onclick="closeFsScreen()">✕</button>
+      <button class="btn danger sm" style="width:auto;padding:6px 10px;" aria-label="Exit fullscreen" onclick="closeFsScreen()">✕</button>
     </div>
     <div id="fs-kb" class="hidden" style="position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));background:rgba(19,22,30,.96);border:1px solid rgba(225,29,72,.7);border-radius:14px;padding:8px;z-index:102;">
       <div class="row">
@@ -166,10 +184,21 @@
 
   <section id="tab-power" class="hidden">
     <div class="card">
+      <label class="setting"><span>Language</span>
+        <select class="language"><option value="en">English</option><option value="es">Spanish</option></select>
+      </label>
+    </div>
+    <div class="card">
+      <h2 class="group-label">Connection</h2>
+      <button class="btn danger sm" onclick="unpair()">Unpair</button>
+    </div>
+    <div class="card">
+      <h2 class="group-label">PC power</h2>
       <div class="row"><button class="btn" onclick="runPower('lock')">Lock PC</button><button class="btn" onclick="runPower('monitor_off')">Monitor Off</button></div>
       <div class="row"><button class="btn" onclick="runPower('sleep')">Sleep</button><button class="btn" onclick="runPower('hibernate')">Hibernate</button></div>
       <div class="row"><button class="btn danger" onclick="runPower('logoff')">Log Off</button></div>
     </div>
+    <h2 class="group-label">Optional support</h2>
     <a class="kofi-card" href="https://gofund.me/267a0abd9" target="_blank" rel="noopener noreferrer" style="margin-bottom:8px;">
       <div>
         <strong style="font-size:14px;">Help me pay for my medical bills</strong>
@@ -184,9 +213,6 @@
       </div>
       <span class="kofi-pill">☕ Ko-fi</span>
     </a>
-    <div class="card" style="margin-top:12px;">
-      <button class="btn danger sm" onclick="unpair()">Disconnect / Clear Token</button>
-    </div>
   </section>
 </main>
 
@@ -195,10 +221,168 @@
   <button data-tab="remotes" onclick="showTab('remotes',this)"><span class="ic">🎛</span><span>Remotes</span></button>
   <button data-tab="files" onclick="showTab('files',this)"><span class="ic">📁</span><span>Files</span></button>
   <button data-tab="screen" onclick="showTab('screen',this)"><span class="ic">🖥</span><span>Screen</span></button>
-  <button data-tab="power" onclick="showTab('power',this)"><span class="ic">⚡</span><span>System</span></button>
+  <button data-tab="power" onclick="showTab('power',this)"><span class="ic">⚙</span><span>Settings</span></button>
 </nav>
 
 <script>
+const spanish = {
+  "6-digit PIN": "PIN de 6 dígitos",
+  "Address Bar": "Dirección",
+  "App Launcher": "Aplicaciones",
+  "Auto-KB": "Tecl. auto.",
+  "Back": "Atrás",
+  "Black Screen": "Pantalla negra",
+  "Bloody Remote": "Bloody Remote",
+  "Browse drives and folders, launch files on PC": "Explora unidades y carpetas y abre archivos en la PC",
+  "Browser": "Navegador",
+  "Calculator": "Calculadora",
+  "Captions": "Subtítulos",
+  "Clipboard, undo/redo, desktop, and window switching": "Portapapeles, deshacer, rehacer, escritorio y cambio de ventana",
+  "Close Tab": "Cerrar pestaña",
+  "Close Win": "Cerrar ventana",
+  "Connect": "Conectar",
+  "Connecting...": "Conectando…",
+  "Connection": "Conexión",
+  "Connection failed": "No se pudo conectar. Inténtalo de nuevo.",
+  "Copy": "Copiar",
+  "Cut": "Cortar",
+  "Desktop": "Escritorio",
+  "Desktop Mirror": "Pantalla de la PC",
+  "Drag to move · Tap to click · 2-finger tap for right click": "Desliza para mover y toca para hacer clic. Toca con dos dedos para hacer clic derecho.",
+  "Drives": "Unidades",
+  "Empty folder": "Carpeta vacía",
+  "End (Esc)": "Finalizar (Esc)",
+  "English": "Inglés",
+  "Enjoying Bloody Remote?": "¿Te gusta Bloody Remote?",
+  "Enter": "Intro",
+  "Enter the 6-digit PIN from the Bloody Remote tray icon.": "Ingresa el PIN de 6 dígitos que aparece en el ícono de Bloody Remote en la bandeja del sistema.",
+  "Exit fullscreen": "Salir de pantalla completa",
+  "Explorer": "Explorador",
+  "File Manager": "Administrador de archivos",
+  "Files": "Archivos",
+  "First": "Primera",
+  "Forward": "Adelante",
+  "Fullscreen": "Pantalla completa",
+  "Global system volume and media transport": "Controla el volumen y la reproducción de la PC",
+  "Help me pay for my medical bills": "Ayúdame a cubrir mis gastos médicos",
+  "Hibernate": "Hibernar",
+  "Keyboard": "Teclado",
+  "Language": "Idioma",
+  "Last": "Última",
+  "Left": "Izquierdo",
+  "Live desktop viewer with tap-to-click": "Ve el escritorio en vivo y toca para hacer clic",
+  "Lock": "Bloquear",
+  "Lock PC": "Bloquear PC",
+  "Lock, display off, sleep, hibernate, and log off": "Bloquea la PC, apaga la pantalla, suspende, hiberna o cierra sesión",
+  "Log Off": "Cerrar sesión",
+  "Media & Volume": "Multimedia y volumen",
+  "Middle": "Central",
+  "Monitor Off": "Apagar pantalla",
+  "Mute": "Silenciar",
+  "New Tab": "Nueva pestaña",
+  "Next": "Siguiente",
+  "Next Slide": "Siguiente",
+  "Next Tab": "Pestaña siguiente",
+  "Notepad": "Bloc de notas",
+  "Numeric keypad with operators and Enter": "Teclado numérico con operadores y tecla Intro",
+  "Numpad": "Teclado numérico",
+  "Offline": "Sin conexión",
+  "Online": "En línea",
+  "Optional GoFundMe support — never required.": "Las aportaciones por GoFundMe son opcionales.",
+  "Optional support": "Apoyo opcional",
+  "Optional support for free open-source development — never required.": "Tu aporte voluntario ayuda a mantener el proyecto de código abierto.",
+  "PC Clipboard": "Portapapeles de la PC",
+  "PC power": "Energía de la PC",
+  "Pair": "Vincular",
+  "Pair with PC": "Vincular con la PC",
+  "Pairing failed": "No se pudo vincular. Verifica el PIN.",
+  "Paste": "Pegar",
+  "Paused": "En pausa",
+  "Play / Pause": "Reproducir / Pausar",
+  "Play, seek ±10s, captions, theater, and fullscreen": "Reproducción, saltos de 10 s, subtítulos, modo cine y pantalla completa",
+  "Playback, shuffle, repeat, and track volume": "Reproducción, modo aleatorio, repetición y volumen",
+  "Power & System": "Energía y sistema",
+  "Presentation": "Presentación",
+  "Prev": "Anterior",
+  "Prev Slide": "Anterior",
+  "Prev Tab": "Pestaña anterior",
+  "Pull PC Clipboard": "Copiar desde la PC",
+  "Push to PC Clipboard": "Copiar a la PC",
+  "Quick-launch Windows apps": "Abre aplicaciones de Windows",
+  "R-Click": "Clic der.",
+  "Redo": "Rehacer",
+  "Reload": "Recargar",
+  "Remotes": "Controles",
+  "Reopen": "Reabrir",
+  "Repeat": "Repetir",
+  "Right": "Derecho",
+  "Screen": "Pantalla",
+  "Screen Mirror": "Pantalla en vivo",
+  "Scroll ▲": "Subir ▲",
+  "Scroll ▼": "Bajar ▼",
+  "Search": "Buscar",
+  "Select All": "Seleccionar todo",
+  "Send": "Enviar",
+  "Settings": "Ajustes",
+  "Shortcuts & Macros": "Atajos y macros",
+  "Shuffle": "Aleatorio",
+  "Sleep": "Suspender",
+  "Slide deck controls, black screen, and navigation": "Controla las diapositivas y pon la pantalla en negro",
+  "Snapshot": "Captura",
+  "Snip": "Recorte",
+  "Space": "Espacio",
+  "Spanish": "Español",
+  "Spotify & Music": "Spotify y música",
+  "Start (F5)": "Iniciar (F5)",
+  "Start Mirror": "Ver en vivo",
+  "Stop": "Detener",
+  "Stop Mirror": "Detener",
+  "Sub-ms UDP trackpad, multitouch scroll, and full keyboard": "Panel táctil por UDP, desplazamiento con varios dedos y teclado completo",
+  "Switch App": "Cambiar de app",
+  "Tabs, history, zoom, and address bar": "Pestañas, historial, zoom y barra de direcciones",
+  "Task Manager": "Administrador de tareas",
+  "Task Mgr": "Tareas",
+  "Task View": "Vista de tareas",
+  "Theater": "Modo cine",
+  "Touchpad": "Panel",
+  "Touchpad & Keyboard": "Panel táctil y teclado",
+  "Trackpad": "Panel táctil",
+  "Type text to PC...": "Escribe en la PC…",
+  "Type to PC...": "Escribe en la PC…",
+  "Unauthorized": "Vuelve a vincular la PC",
+  "Undo": "Deshacer",
+  "Unpair": "Desvincular",
+  "YouTube & Video": "YouTube y video",
+  "apps": "Apps",
+  "input": "Entrada",
+  "media": "Multimedia",
+  "productivity": "Productividad",
+  "system": "Sistema",
+  "utility": "Utilidades",
+  "← Back": "← Atrás",
+  "↑ Up": "↑ Subir"
+};
+const savedLanguage = localStorage.getItem('pcr_language');
+const language = savedLanguage === 'es' || savedLanguage === 'en' ? savedLanguage
+  : (navigator.language.startsWith('es') ? 'es' : 'en');
+function tr(text) {
+  return language === 'es' && Object.prototype.hasOwnProperty.call(spanish, text) ? spanish[text] : text;
+}
+document.documentElement.lang = language;
+// Localize the static shell once, before any PC names, file paths or typed text arrive.
+for (const el of document.querySelectorAll('header *,main *,nav *')) {
+  if (el.childElementCount === 0 && el.textContent) el.textContent = tr(el.textContent);
+  for (const attr of ['placeholder', 'alt', 'aria-label']) {
+    if (el.hasAttribute(attr)) el.setAttribute(attr, tr(el.getAttribute(attr)));
+  }
+}
+for (const picker of document.querySelectorAll('select.language')) {
+  picker.value = language;
+  picker.addEventListener('change', () => {
+    localStorage.setItem('pcr_language', picker.value);
+    location.reload();
+  });
+}
 let token = localStorage.getItem('pcr_token') || '';
 let screenW = 1920, screenH = 1200;
 let remotesCache = [], curPath = '', curParent = '', screenTimer = null;
@@ -213,7 +397,7 @@ async function api(path, body, method='POST') {
     opts.body = JSON.stringify(body);
   }
   const r = await fetch(path, opts);
-  if (r.status === 401 && path !== '/api/pair') { showPair(); throw new Error('Unauthorized'); }
+  if (r.status === 401 && path !== '/api/pair') { showPair(); throw new Error(tr('Unauthorized')); }
   return r.json();
 }
 
@@ -252,8 +436,8 @@ async function doPair() {
       localStorage.setItem('pcr_token', token);
       haptic();
       showApp();
-    } else { err.textContent = res.error || 'Pairing failed'; }
-  } catch (e) { err.textContent = e.message; }
+    } else { err.textContent = tr('Pairing failed'); }
+  } catch (e) { err.textContent = tr('Connection failed'); }
 }
 
 function unpair() { token = ''; localStorage.removeItem('pcr_token'); showPair(); }
@@ -326,20 +510,41 @@ async function loadRemotes() {
   try {
     const res = await api('/api/remotes', undefined, 'GET');
     remotesCache = res.remotes || [];
-    document.getElementById('remote-list').innerHTML = remotesCache.filter(r => r.kind === 'grid').map(r =>
-      `<div class="remote-item" onclick="openRemote('${r.id}')"><div><strong>${r.name}</strong><small>${r.description}</small></div><span class="pill">${r.category}</span></div>`
-    ).join('');
+    const list = document.getElementById('remote-list');
+    list.replaceChildren();
+    for (const r of remotesCache.filter(remote => remote.kind === 'grid')) {
+      const item = element('button', 'remote-item');
+      const info = element('span');
+      info.append(element('strong', '', tr(r.name)), element('small', '', tr(r.description)));
+      item.append(info, element('span', 'pill', tr(r.category)));
+      item.onclick = () => openRemote(r.id);
+      list.append(item);
+    }
   } catch (_) {}
+}
+function element(tag, css = '', text = '') {
+  const el = document.createElement(tag);
+  el.className = css;
+  el.textContent = text;
+  return el;
 }
 function openRemote(id) {
   const r = remotesCache.find(x => x.id === id);
   if (!r) return;
   document.getElementById('remote-list').classList.add('hidden');
   document.getElementById('remote-detail').classList.remove('hidden');
-  document.getElementById('remote-title').textContent = r.name;
-  document.getElementById('remote-grid').innerHTML = r.rows.map(row =>
-    `<div class="row">${row.buttons.map(b => `<button class="btn" onclick="runRemoteAction('${r.id}','${b.action}')">${b.label}</button>`).join('')}</div>`
-  ).join('');
+  document.getElementById('remote-title').textContent = tr(r.name);
+  const grid = document.getElementById('remote-grid');
+  grid.replaceChildren();
+  for (const row of r.rows) {
+    const group = element('div', 'row');
+    for (const b of row.buttons) {
+      const button = element('button', 'btn', tr(b.label));
+      button.onclick = () => runRemoteAction(r.id, b.action);
+      group.append(button);
+    }
+    grid.append(group);
+  }
 }
 function closeRemote() {
   document.getElementById('remote-detail').classList.add('hidden');
@@ -350,12 +555,16 @@ async function runRemoteAction(remote_id, action) { haptic(); await api('/api/re
 async function loadFiles(path) {
   const res = await api('/api/files/list', { path });
   curPath = res.path || ''; curParent = res.parent || '';
-  document.getElementById('files-path').textContent = curPath || 'Drives';
-  document.getElementById('files-list').innerHTML = (res.entries || []).map(f =>
-    `<div class="file-row" onclick="${f.is_dir ? `loadFiles(${JSON.stringify(f.path)})` : `openFile(${JSON.stringify(f.path)})`}">
-      <span>${f.is_dir ? '📁' : '📄'}</span><span>${f.name}</span>
-    </div>`
-  ).join('') || '<p style="color:var(--muted);font-size:13px;">Empty folder</p>';
+  document.getElementById('files-path').textContent = curPath || tr('Drives');
+  const list = document.getElementById('files-list');
+  list.replaceChildren();
+  for (const file of res.entries || []) {
+    const item = element('button', 'file-row');
+    item.append(element('span', '', file.is_dir ? '📁' : '📄'), element('span', '', file.name));
+    item.onclick = () => file.is_dir ? loadFiles(file.path) : openFile(file.path);
+    list.append(item);
+  }
+  if (!list.childElementCount) list.append(element('p', 'group-label', tr('Empty folder')));
 }
 function filesUp() { loadFiles(curParent); }
 async function openFile(path) { haptic(); await api('/api/files/open', { path }); }
@@ -371,8 +580,8 @@ function refreshScreenOnce() {
 }
 function toggleScreen() {
   const btn = document.getElementById('screen-toggle');
-  if (screenTimer) { clearInterval(screenTimer); screenTimer = null; btn.textContent = 'Start Mirror'; }
-  else { refreshScreenOnce(); screenTimer = setInterval(refreshScreenOnce, 200); btn.textContent = 'Stop Mirror'; }
+  if (screenTimer) { clearInterval(screenTimer); screenTimer = null; btn.textContent = tr('Start Mirror'); }
+  else { refreshScreenOnce(); screenTimer = setInterval(refreshScreenOnce, 200); btn.textContent = tr('Stop Mirror'); }
 }
 function openFsScreen() {
   document.getElementById('fs-screen').classList.remove('hidden');
@@ -445,10 +654,10 @@ async function fsScreenClick(e) {
     if (h.hostname) document.getElementById('pc-name').textContent = h.hostname;
     document.getElementById('dot').classList.add('ok');
     const plat = h.platform ? ` · ${h.platform}` : '';
-    document.getElementById('status').textContent = `Online${plat} · ${screenW}×${screenH}` + (h.paused ? ' · Paused' : '');
+    document.getElementById('status').textContent = tr('Online') + `${plat} · ${screenW}×${screenH}` + (h.paused ? ' · ' + tr('Paused') : '');
     if (token) { try { await api('/api/remotes', undefined, 'GET'); showApp(); } catch { showPair(); } }
     else { showPair(); }
-  } catch { document.getElementById('status').textContent = 'Offline'; }
+  } catch { document.getElementById('status').textContent = tr('Offline'); }
 })();
 </script>
 </body>

@@ -16,11 +16,17 @@ Use your phone as a trackpad, keyboard, or live screen for a PC on your local ne
 
 For **iPhone or browser access**, open `http://<PC-address>:9520` and pair there. In Safari, use **Share → Add to Home Screen** for a shortcut. The host uses plain HTTP and UDP. Keep it on a trusted LAN and avoid port forwarding.
 
+## Language
+
+Open **Settings → Language** and choose **English** or **Spanish**. The selection is saved on that device. The web client also offers the choice before pairing.
+
+En **Ajustes → Idioma**, elige **Español** o **Inglés**. En Android puedes decir «pausar», «subir volumen» o «escribe» seguido de tu mensaje.
+
 ## Downloads
 
 | v1.2.0 | What you get |
 | --- | --- |
-| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk) | Native client for Android 8+ (version code 4). Signed with the same debug certificate as the earlier sideload build. |
+| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk) | Native client for Android 8+ (version code 5). Signed with the same debug certificate as the earlier sideload build. |
 | [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-windows-x64-v1.2.0.zip) | Both host options, web client and icons. Extract before launching. |
 | [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
 | [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.0.apk` or `sha256sum`. |
