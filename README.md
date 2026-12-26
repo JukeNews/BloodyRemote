@@ -35,7 +35,7 @@ Both check GitHub automatically once a day while in use. Turn off automatic chec
 
 | v1.2.0 | What you get |
 | --- | --- |
-| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk) | Native client for Android 8+ (build 7). Debug-signed APK for sideloading. |
+| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk) | Native client for Android 8+ (build 8). Debug-signed APK for sideloading. |
 | [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-windows-x64-v1.2.0.zip) | Both host options, web client and icons. Extract before launching. |
 | [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
 | [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.0.apk` or `sha256sum`. |
@@ -69,6 +69,10 @@ https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
    - **Native SwiftUI app (`ios/`):** `Network.framework` UDP 9521 discovery + UDP 9522 fast trackpad + Wake-on-LAN, native `ScreenMirrorView` pinch-zoom & `Auto-KB`, Remotes, Files, and Power. Generate the Xcode project with `cd ios && xcodegen generate`.
 
 ## Build from source
+
+### Publishing updates
+
+Increment Android `versionCode` and Windows `BR_BUILD` together. Sign the final APK and host hashes with `tools/sign-update.ps1 -Directory <staging>`, then run `tools/test-updates.ps1 -Directory <staging>`. Upload the release downloads and verify them before copying the signed `updates-v2.txt` to the repository root on `main`. Keep this file out of the release assets and their checksums. Run the test again with `-Live` to verify the public feed and downloads.
 
 ### Windows host
 

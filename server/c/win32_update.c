@@ -9,7 +9,7 @@
 #include <wchar.h>
 #include "update_version.h"
 
-#define FEED L"https://github.com/JukeNews/BloodyRemote/releases/latest/download/updates-v2.txt"
+#define FEED L"https://raw.githubusercontent.com/JukeNews/BloodyRemote/main/updates-v2.txt"
 #define RELEASE L"https://github.com/JukeNews/BloodyRemote/releases/download/v%ls/"
 #define PREFS L"Software\\JukeNews\\BloodyRemote"
 #define LIMIT (32u * 1024 * 1024)
@@ -102,6 +102,7 @@ static int parse_feed(BYTE *data, DWORD len, Release *out) {
 }
 
 static int trusted_url(const WCHAR *url) {
+    if (!wcscmp(url, FEED)) return 1;
     static const WCHAR *hosts[] = { L"https://github.com/", L"https://release-assets.githubusercontent.com/",
                                     L"https://objects.githubusercontent.com/" };
     for (size_t i = 0; i < sizeof(hosts)/sizeof(*hosts); ++i)
