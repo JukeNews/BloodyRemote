@@ -120,7 +120,7 @@ public final class UiKit {
         b.setTextSize(14f);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setBackground(rounded(ctx, bg, stroke, 12f));
-        b.setMinimumHeight(dp(ctx, 46f));
+        b.setMinimumHeight(dp(ctx, 48f));
         b.setPadding(dp(ctx, 10f), dp(ctx, 10f), dp(ctx, 10f), dp(ctx, 10f));
         b.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -158,44 +158,46 @@ public final class UiKit {
         return r;
     }
 
-    /** Theme picker card: each button previews its own palette. onPick receives the theme index. */
-    public static LinearLayout themeCard(Context ctx, java.util.function.IntConsumer onPick) {
-        LinearLayout card = card(ctx);
-        card.addView(sectionTitle(ctx, "THEME"));
-        int active = themeIndex(ctx);
-        int perRow = 4;
-        for (int start = 0; start < THEMES.length; start += perRow) {
-            int n = Math.min(perRow, THEMES.length - start);
-            View[] views = new View[perRow];
-            for (int k = 0; k < perRow; k++) {
-                int i = start + k;
-                if (k >= n) { View spacer = new View(ctx); views[k] = spacer; continue; }
-                Theme t = THEMES[i];
-                int bg = Color.parseColor(t.surface2);
-                int acc = Color.parseColor(t.accent);
-                Button b = makeButton(ctx, (i == active ? "● " : "") + t.name,
-                    bg, acc, i == active ? acc : Color.parseColor(t.border), v -> onPick.accept(i));
-                b.setTextSize(12f);
-                b.setPadding(dp(ctx, 4f), dp(ctx, 8f), dp(ctx, 4f), dp(ctx, 8f));
-                GradientDrawable d = rounded(ctx, bg, acc, 12f);
-                d.setStroke(dp(ctx, i == active ? 2f : 1f), i == active ? acc : Color.parseColor(t.border));
-                b.setBackground(d);
-                views[k] = b;
-            }
-            card.addView(row(ctx, views));
+    static String themeName(Context context, int index) {
+        int[] names = {R.string.theme_crimson, R.string.theme_arterial, R.string.theme_venous,
+            R.string.theme_plasma, R.string.theme_clot, R.string.theme_ab, R.string.theme_marrow};
+        return context.getString(names[index]);
+    }
+
+    static View preference(Context context, int title, String value, View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(context);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(context, 52));
+        row.setFocusable(true);
+        row.setOnClickListener(click);
+        row.setContentDescription(context.getString(title) + ", " + value);
+        TextView label = new TextView(context);
+        label.setText(title);
+        label.setTextSize(16);
+        label.setTextColor(FG);
+        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView current = new TextView(context);
+        current.setText(value + "  ›");
+        current.setTextColor(LIGHT ? ACCENT : FG);
+        current.setTextSize(15);
+        current.setGravity(Gravity.END);
+        row.addView(current, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        android.util.TypedValue ripple = new android.util.TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+            row.setForeground(context.getDrawable(ripple.resourceId));
         }
-        return card;
+        return row;
     }
 
     public static LinearLayout kofiSupportCard(Context ctx, View.OnClickListener onClick) {
-        return supportCard(ctx, "Enjoying Bloody Remote?",
-            "Optional support for free open-source development — never required.",
+        return supportCard(ctx, ctx.getString(R.string.kofi_heading),
+            ctx.getString(R.string.kofi_body),
             "Ko-fi", KOFI, onClick);
     }
 
     public static LinearLayout gofundmeSupportCard(Context ctx, View.OnClickListener onClick) {
-        return supportCard(ctx, "Help me pay for my medical bills",
-            "Optional GoFundMe support — never required.",
+        return supportCard(ctx, ctx.getString(R.string.gfm_heading),
+            ctx.getString(R.string.gfm_body),
             "GoFundMe", Color.parseColor("#02A95C"), onClick);
     }
 

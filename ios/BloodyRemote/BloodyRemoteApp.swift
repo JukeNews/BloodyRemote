@@ -5,12 +5,16 @@ private let kObsidian = Color(red: 11/255, green: 13/255, blue: 18/255)
 private let kSurface  = Color(red: 19/255, green: 22/255, blue: 30/255)
 private let kCrimson  = Color(red: 225/255, green: 29/255, blue: 72/255)
 
+private let defaultLanguage = Locale.preferredLanguages.first?.hasPrefix("es") == true ? "es" : "en"
+
 @main
 struct BloodyRemoteApp: App {
     @StateObject private var api = PcApi()
+    @AppStorage("language") private var language = defaultLanguage
     var body: some Scene {
         WindowGroup {
             ContentView(api: api)
+                .environment(\.locale, Locale(identifier: language))
                 .preferredColorScheme(.dark)
         }
     }
@@ -32,7 +36,7 @@ struct ContentView: View {
                     RemotesTab(api: api).tabItem { Label("Remotes", systemImage: "slider.horizontal.3") }
                     FilesTab(api: api).tabItem { Label("Files", systemImage: "folder") }
                     ScreenTab(api: api, fsMirror: $fsMirror).tabItem { Label("Screen", systemImage: "display") }
-                    SystemTab(api: api, showConnect: $showConnect, pinSheet: $pinSheet).tabItem { Label("System", systemImage: "bolt") }
+                    SystemTab(api: api, showConnect: $showConnect, pinSheet: $pinSheet).tabItem { Label("Settings", systemImage: "gearshape") }
                 }
                 .tint(kCrimson)
             }
@@ -62,7 +66,7 @@ struct ContentView: View {
                 .frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 1) {
                 Text(api.hostName).font(.headline).foregroundColor(.white)
-                Text(api.online ? "\(api.hostIp) · \(api.platform) · \(api.screenW)×\(api.screenH)" : "Offline — tap Connect")
+                (api.online ? Text(verbatim: "\(api.hostIp) · \(api.platform) · \(api.screenW)×\(api.screenH)") : Text("Offline — tap Connect"))
                     .font(.caption2).foregroundColor(.gray)
             }
             Spacer()
@@ -125,7 +129,7 @@ struct TouchpadTab: View {
     }
 
     private func padBtn(_ t: String, action: @escaping () -> Void) -> some View {
-        Button(t, action: action)
+        Button(LocalizedStringKey(t), action: action)
             .font(.subheadline.bold())
             .frame(maxWidth: .infinity).padding(.vertical, 12)
             .background(kSurface).foregroundColor(.white).cornerRadius(12)
@@ -139,8 +143,8 @@ struct RemotesTab: View {
             List(api.remotes.filter { $0.kind == "grid" }) { r in
                 NavigationLink(destination: RemoteDetailView(api: api, remote: r)) {
                     VStack(alignment: .leading) {
-                        Text(r.name).font(.headline)
-                        Text(r.description).font(.caption).foregroundColor(.gray)
+                        Text(LocalizedStringKey(r.name)).font(.headline)
+                        Text(LocalizedStringKey(r.description)).font(.caption).foregroundColor(.gray)
                     }
                 }
             }
@@ -159,7 +163,7 @@ struct RemoteDetailView: View {
                 ForEach(remote.rows) { row in
                     HStack(spacing: 8) {
                         ForEach(row.buttons) { b in
-                            Button(b.label) { api.runAction(b.action) }
+                            Button(LocalizedStringKey(b.label)) { api.runAction(b.action) }
                                 .font(.subheadline.bold())
                                 .frame(maxWidth: .infinity).padding(.vertical, 14)
                                 .background(kSurface).foregroundColor(.white).cornerRadius(12)
@@ -168,7 +172,7 @@ struct RemoteDetailView: View {
                 }
             }.padding(12)
         }
-        .background(kObsidian).navigationTitle(remote.name)
+        .background(kObsidian).navigationTitle(LocalizedStringKey(remote.name))
     }
 }
 
@@ -184,7 +188,7 @@ struct FilesTab: View {
                 Button("↑ Up") { load(parentPath) }.buttonStyle(.bordered)
                 Button("Roots") { load("") }.buttonStyle(.bordered)
                 Spacer()
-                Text(curPath.isEmpty ? "Roots" : curPath).font(.caption).foregroundColor(.gray).lineLimit(1)
+                (curPath.isEmpty ? Text("Roots") : Text(verbatim: curPath)).font(.caption).foregroundColor(.gray).lineLimit(1)
             }.padding(.horizontal, 12).padding(.top, 8)
             List(entries) { e in
                 Button {
@@ -235,10 +239,28 @@ struct SystemTab: View {
     @Binding var showConnect: Bool
     @Binding var pinSheet: Bool
     @State private var mac = ""
+    @AppStorage("language") private var language = defaultLanguage
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("Language", systemImage: "globe")
+                    Spacer()
+                    Picker("Language", selection: $language) {
+                        Text("English").tag("en")
+                        Text("Spanish").tag("es")
+                    }.pickerStyle(.menu).labelsHidden()
+                }
+                .padding(12).background(kSurface).cornerRadius(12)
+
+                Text("Connection").font(.subheadline.bold()).foregroundColor(.secondary)
+                HStack(spacing: 8) {
+                    sysBtn("Scan LAN") { showConnect = true }
+                    sysBtn("Pair PIN") { pinSheet = true }
+                }
+                Divider()
+                Text("PC power").font(.subheadline.bold()).foregroundColor(.secondary)
                 HStack(spacing: 8) {
                     sysBtn("Lock PC") { api.runAction("power:lock") }
                     sysBtn("Monitor Off") { api.runAction("power:monitor_off") }
@@ -252,6 +274,8 @@ struct SystemTab: View {
                     Button("Wake-on-LAN") { api.saveMac(mac); _ = api.sendWakeOnLan(mac: mac) }
                         .buttonStyle(.borderedProminent).tint(kCrimson)
                 }
+                Divider()
+                Text("Optional support").font(.subheadline.bold()).foregroundColor(.secondary)
                 Link(destination: URL(string: "https://gofund.me/267a0abd9")!) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -276,10 +300,6 @@ struct SystemTab: View {
                     }
                     .padding(12).background(kSurface).cornerRadius(14)
                 }
-                HStack(spacing: 8) {
-                    sysBtn("Scan LAN") { showConnect = true }
-                    sysBtn("Pair PIN") { pinSheet = true }
-                }
             }.padding(12)
         }
         .background(kObsidian)
@@ -287,7 +307,7 @@ struct SystemTab: View {
     }
 
     private func sysBtn(_ t: String, action: @escaping () -> Void) -> some View {
-        Button(t, action: action)
+        Button(LocalizedStringKey(t), action: action)
             .font(.subheadline.bold()).frame(maxWidth: .infinity).padding(.vertical, 13)
             .background(kSurface).foregroundColor(.white).cornerRadius(12)
     }

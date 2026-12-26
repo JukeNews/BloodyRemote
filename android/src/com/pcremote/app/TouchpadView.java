@@ -42,6 +42,7 @@ public class TouchpadView extends View {
         textPaint.setColor(UiKit.MUTED);
         textPaint.setTextSize(dp(13f));
         textPaint.setTextAlign(Paint.Align.CENTER);
+        setContentDescription(ctx.getString(R.string.pad_one) + ". " + ctx.getString(R.string.pad_two));
         glowPaint.setColor(UiKit.withAlpha(UiKit.ACCENT, 0x33));
     }
 
@@ -68,8 +69,8 @@ public class TouchpadView extends View {
         if (touching) {
             canvas.drawCircle(touchX, touchY, dp(28f), glowPaint);
         } else {
-            canvas.drawText("Trackpad · 1-finger move/tap · 2-finger scroll/right-click",
-                getWidth() / 2f, getHeight() / 2f + dp(4f), textPaint);
+            canvas.drawText(getContext().getString(R.string.pad_one), getWidth()/2f, getHeight()/2f - dp(6), textPaint);
+            canvas.drawText(getContext().getString(R.string.pad_two), getWidth()/2f, getHeight()/2f + dp(14), textPaint);
         }
     }
 

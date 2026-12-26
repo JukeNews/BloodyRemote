@@ -35,7 +35,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -113,6 +112,17 @@ public class MainActivity extends Activity {
     };
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(AppLanguage.localized(base));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        state.putInt("tab", activeTab);
+        super.onSaveInstanceState(state);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         UiKit.applyTheme(this);
@@ -161,9 +171,10 @@ public class MainActivity extends Activity {
         ));
         setContentView(rootOverlayHost);
 
-        selectTab(0);
+        selectTab(savedInstanceState == null ? 0 : savedInstanceState.getInt("tab", 0));
+        AppLanguage.refreshWidgets(this);
         checkConnectionAndLoad();
-        handleIncomingIntent(getIntent());
+        if (savedInstanceState == null) handleIncomingIntent(getIntent());
     }
 
     @Override
@@ -263,7 +274,7 @@ public class MainActivity extends Activity {
         titleCol.addView(pcSubView);
         h.addView(titleCol);
 
-        Button voiceBtn = UiKit.makeButton(this, "Voice", UiKit.SURFACE2, UiKit.FG, UiKit.BORDER, v -> startVoiceCommand());
+        Button voiceBtn = UiKit.makeButton(this, getString(R.string.voice), UiKit.SURFACE2, UiKit.FG, UiKit.BORDER, v -> startVoiceCommand());
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 36f));
         vlp.rightMargin = UiKit.dp(this, 8f);
         voiceBtn.setLayoutParams(vlp);
@@ -272,7 +283,7 @@ public class MainActivity extends Activity {
         voiceBtn.setPadding(UiKit.dp(this, 12f), 0, UiKit.dp(this, 12f), 0);
         h.addView(voiceBtn);
 
-        Button scanBtn = UiKit.makeButton(this, "Connect", UiKit.ACCENT, UiKit.ON_ACCENT, UiKit.ACCENT, v -> showConnectDialog());
+        Button scanBtn = UiKit.makeButton(this, getString(R.string.connect), UiKit.ACCENT, UiKit.ON_ACCENT, UiKit.ACCENT, v -> showConnectDialog());
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 36f));
         scanBtn.setLayoutParams(slp);
         scanBtn.setMinimumHeight(0);
@@ -288,11 +299,12 @@ public class MainActivity extends Activity {
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setBackgroundColor(UiKit.SURFACE);
         nav.setPadding(UiKit.dp(this, 4f), UiKit.dp(this, 6f), UiKit.dp(this, 4f), UiKit.dp(this, 10f));
-        String[] labels = { "Touchpad", "Remotes", "Files", "Screen", "System" };
+        int[] labels = { R.string.touchpad, R.string.remotes, R.string.files, R.string.screen, R.string.settings };
         for (int i = 0; i < 5; i++) {
             final int idx = i;
             Button b = new Button(this);
             b.setText(labels[i]);
+            b.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             b.setAllCaps(false);
             b.setTextSize(12f);
             b.setTypeface(Typeface.DEFAULT_BOLD);
@@ -301,7 +313,7 @@ public class MainActivity extends Activity {
             b.setPadding(0, 0, 0, 0);
             b.setMinWidth(0);
             b.setMinimumWidth(0);
-            b.setLayoutParams(new LinearLayout.LayoutParams(0, UiKit.dp(this, 44f), 1f));
+            b.setLayoutParams(new LinearLayout.LayoutParams(0, UiKit.dp(this, 48f), 1f));
             b.setOnClickListener(v -> selectTab(idx));
             navBtns[i] = b;
             nav.addView(b);
@@ -313,6 +325,7 @@ public class MainActivity extends Activity {
         activeTab = idx;
         for (int i = 0; i < 5; i++) {
             tabs[i].setVisibility(i == idx ? View.VISIBLE : View.GONE);
+            navBtns[i].setSelected(i == idx);
             navBtns[i].setTextColor(i == idx ? UiKit.ACCENT : UiKit.MUTED);
         }
         if (idx == 1 && remotesCache.length() == 0) loadRemotes();
@@ -338,9 +351,9 @@ public class MainActivity extends Activity {
         wrap.addView(pad);
 
         wrap.addView(UiKit.row(this,
-            UiKit.btn(this, "Left", v -> PcApi.sendUdpInput(this, 'B', 0, 0)),
-            UiKit.btn(this, "Middle", v -> PcApi.sendUdpInput(this, 'B', 2, 0)),
-            UiKit.btn(this, "Right", v -> PcApi.sendUdpInput(this, 'B', 1, 0))
+            UiKit.btn(this, getString(R.string.left), v -> PcApi.sendUdpInput(this, 'B', 0, 0)),
+            UiKit.btn(this, getString(R.string.middle), v -> PcApi.sendUdpInput(this, 'B', 2, 0)),
+            UiKit.btn(this, getString(R.string.right), v -> PcApi.sendUdpInput(this, 'B', 1, 0))
         ));
 
         LinearLayout kbCard = UiKit.card(this);
@@ -353,7 +366,7 @@ public class MainActivity extends Activity {
         textRow.setLayoutParams(trlp);
 
         EditText input = new EditText(this);
-        input.setHint("Type to PC...");
+        input.setHint(getString(R.string.type_to_pc));
         input.setHintTextColor(UiKit.MUTED);
         input.setTextColor(UiKit.FG);
         input.setBackground(UiKit.rounded(this, UiKit.BG, UiKit.BORDER, 10f));
@@ -364,7 +377,7 @@ public class MainActivity extends Activity {
         input.setLayoutParams(ilp);
         textRow.addView(input);
 
-        Button sendBtn = UiKit.primaryBtn(this, "Send", v -> {
+        Button sendBtn = UiKit.primaryBtn(this, getString(R.string.send), v -> {
             String s = input.getText().toString();
             if (!s.isEmpty()) {
                 PcApi.sendTextAsync(this, s);
@@ -384,8 +397,8 @@ public class MainActivity extends Activity {
         ));
 
         kbCard.addView(UiKit.row(this,
-            UiKit.btn(this, "Pull PC Clipboard", v -> pullClipboard(input)),
-            UiKit.btn(this, "Push Clipboard", v -> pushClipboard(input))
+            UiKit.btn(this, getString(R.string.pull_clipboard), v -> pullClipboard(input)),
+            UiKit.btn(this, getString(R.string.push_clipboard), v -> pushClipboard(input))
         ));
         wrap.addView(kbCard);
         return wrap;
@@ -413,7 +426,7 @@ public class MainActivity extends Activity {
         tlp.bottomMargin = UiKit.dp(this, 12f);
         top.setLayoutParams(tlp);
 
-        Button back = UiKit.btn(this, "← Remotes", v -> {
+        Button back = UiKit.btn(this, getString(R.string.back_remotes), v -> {
             remoteDetailBox.setVisibility(View.GONE);
             remotesListBox.setVisibility(View.VISIBLE);
         });
@@ -444,13 +457,13 @@ public class MainActivity extends Activity {
         wrap.setPadding(p, p, p, p);
 
         wrap.addView(UiKit.row(this,
-            UiKit.btn(this, "↑ Up", v -> loadFiles(curFileParent)),
-            UiKit.btn(this, "Drives", v -> loadFiles("")),
-            UiKit.btn(this, "Refresh", v -> loadFiles(curFilePath))
+            UiKit.btn(this, getString(R.string.up), v -> loadFiles(curFileParent)),
+            UiKit.btn(this, getString(R.string.drives), v -> loadFiles("")),
+            UiKit.btn(this, getString(R.string.refresh), v -> loadFiles(curFilePath))
         ));
 
         filesPathView = new TextView(this);
-        filesPathView.setText("Drives");
+        filesPathView.setText(getString(R.string.drives));
         filesPathView.setTextColor(UiKit.MUTED);
         filesPathView.setTextSize(12f);
         filesPathView.setPadding(UiKit.dp(this, 4f), 0, UiKit.dp(this, 4f), UiKit.dp(this, 8f));
@@ -471,9 +484,9 @@ public class MainActivity extends Activity {
         int p = UiKit.dp(this, 12f);
         wrap.setPadding(p, p, p, p);
 
-        screenToggleBtn = UiKit.primaryBtn(this, "Start Live Mirror", v -> toggleScreenStream());
-        Button snapBtn = UiKit.btn(this, "Snapshot", v -> fetchScreenOnce(null));
-        Button fsBtn = UiKit.btn(this, "Fullscreen", v -> enterFullscreenMirror());
+        screenToggleBtn = UiKit.primaryBtn(this, getString(R.string.start_mirror), v -> toggleScreenStream());
+        Button snapBtn = UiKit.btn(this, getString(R.string.snapshot), v -> fetchScreenOnce(null));
+        Button fsBtn = UiKit.btn(this, getString(R.string.fullscreen), v -> enterFullscreenMirror());
         wrap.addView(UiKit.row(this, screenToggleBtn, snapBtn, fsBtn));
 
         LinearLayout infoRow = new LinearLayout(this);
@@ -481,7 +494,7 @@ public class MainActivity extends Activity {
         infoRow.setGravity(Gravity.CENTER_VERTICAL);
         infoRow.setPadding(0, 0, 0, UiKit.dp(this, 8f));
         TextView hint = new TextView(this);
-        hint.setText("Pinch 1–5× · Tap click · 2× double · Hold right-click");
+        hint.setText(getString(R.string.mirror_hint));
         hint.setTextColor(UiKit.MUTED);
         hint.setTextSize(11.5f);
         hint.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -545,12 +558,12 @@ public class MainActivity extends Activity {
         fsHudBar.setGravity(Gravity.CENTER_VERTICAL);
 
         fsKbBtn = makeHudChip("⌨", false, v -> toggleFsKeyboardBar(null));
-        fsAutoKbBtn = makeHudChip("Auto-KB", autoKbEnabled, v -> {
+        fsAutoKbBtn = makeHudChip(getString(R.string.auto_kb), autoKbEnabled, v -> {
             autoKbEnabled = !autoKbEnabled;
             styleHudChip(fsAutoKbBtn, autoKbEnabled);
-            toast("Auto-KB " + (autoKbEnabled ? "ON" : "OFF"));
+            toast(getString(autoKbEnabled ? R.string.auto_on : R.string.auto_off));
         });
-        fsRightClickBtn = makeHudChip("R-Click", rightClickMode, v -> {
+        fsRightClickBtn = makeHudChip(getString(R.string.right_click), rightClickMode, v -> {
             rightClickMode = !rightClickMode;
             if (screenView != null) screenView.setRightClickMode(rightClickMode);
             if (fsScreenView != null) fsScreenView.setRightClickMode(rightClickMode);
@@ -558,9 +571,9 @@ public class MainActivity extends Activity {
         });
         Button resetBtn = makeHudChip("1:1", false, v -> {
             if (fsScreenView != null) fsScreenView.resetZoom();
-            toast("Zoom reset 1:1");
+            toast(getString(R.string.zoom_reset));
         });
-        Button rotateBtn = makeHudChip("Rotate", false, v -> {
+        Button rotateBtn = makeHudChip(getString(R.string.rotate), false, v -> {
             isLandscape = !isLandscape;
             setRequestedOrientation(isLandscape
                 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -575,21 +588,30 @@ public class MainActivity extends Activity {
         fsHudBar.addView(resetBtn);
         fsHudBar.addView(rotateBtn);
         fsHudBar.addView(exitBtn);
-        hudWrap.addView(fsHudBar);
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.addView(fsHudBar);
+        hudWrap.addView(scroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        fsKbBtn.setContentDescription(getString(R.string.kb_toggle));
+        exitBtn.setContentDescription(getString(R.string.exit_fullscreen));
 
         fsHudToggleBtn = makeHudChip("▸", true, v -> {
             hudExpanded = !hudExpanded;
-            fsHudBar.setVisibility(hudExpanded ? View.VISIBLE : View.GONE);
+            scroll.setVisibility(hudExpanded ? View.VISIBLE : View.GONE);
+            ViewGroup.LayoutParams size = hudWrap.getLayoutParams();
+            size.width = hudExpanded ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT;
+            hudWrap.setLayoutParams(size);
             fsHudToggleBtn.setText(hudExpanded ? "▸" : "HUD");
         });
+        fsHudToggleBtn.setContentDescription(getString(R.string.show_controls));
         hudWrap.addView(fsHudToggleBtn);
 
         FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP | Gravity.END
         );
         hlp.topMargin = UiKit.dp(this, 10f);
-        hlp.rightMargin = UiKit.dp(this, 10f);
+        hlp.leftMargin = hlp.rightMargin = UiKit.dp(this, 10f);
         ov.addView(hudWrap, hlp);
 
         // Floating keyboard / quick-key bar at bottom
@@ -610,7 +632,7 @@ public class MainActivity extends Activity {
         inputRow.setLayoutParams(irlp);
 
         fsKbInput = new EditText(this);
-        fsKbInput.setHint("Type to PC...");
+        fsKbInput.setHint(getString(R.string.type_to_pc));
         fsKbInput.setHintTextColor(UiKit.MUTED);
         fsKbInput.setTextColor(Color.WHITE);
         fsKbInput.setSingleLine(true);
@@ -621,7 +643,7 @@ public class MainActivity extends Activity {
         fsKbInput.setLayoutParams(ilp);
         inputRow.addView(fsKbInput);
 
-        Button sendBtn = makeHudChip("Send", true, v -> {
+        Button sendBtn = makeHudChip(getString(R.string.send), true, v -> {
             String s = fsKbInput.getText().toString();
             if (!s.isEmpty()) {
                 PcApi.sendTextAsync(this, s);
@@ -640,7 +662,7 @@ public class MainActivity extends Activity {
         Button pasteBtn = makeHudChip("Ctrl+V", false, v -> PcApi.runActionAsync(this, "combo:ctrl+v"));
         pasteBtn.setLayoutParams(new LinearLayout.LayoutParams(0, UiKit.dp(this, 34f), 1f));
         keyRow.addView(pasteBtn);
-        Button hideBtn = makeHudChip("Hide", false, v -> toggleFsKeyboardBar(false));
+        Button hideBtn = makeHudChip(getString(R.string.hide), false, v -> toggleFsKeyboardBar(false));
         hideBtn.setLayoutParams(new LinearLayout.LayoutParams(0, UiKit.dp(this, 34f), 0.9f));
         keyRow.addView(hideBtn);
         fsKbBar.addView(keyRow);
@@ -746,7 +768,7 @@ public class MainActivity extends Activity {
         applyImmersiveBars(true);
         if (!screenStreaming) {
             screenStreaming = true;
-            if (screenToggleBtn != null) screenToggleBtn.setText("Stop Mirror");
+            if (screenToggleBtn != null) screenToggleBtn.setText(getString(R.string.stop_mirror));
             ui.post(screenPoller);
         } else {
             fetchScreenOnce(null);
@@ -803,43 +825,63 @@ public class MainActivity extends Activity {
         int p = UiKit.dp(this, 12f);
         wrap.setPadding(p, p, p, p);
 
+        LinearLayout preferences = UiKit.card(this);
+        preferences.addView(UiKit.sectionTitle(this, getString(R.string.preferences)));
+        preferences.addView(UiKit.preference(this, R.string.language,
+            getString(AppLanguage.spanish(this) ? R.string.spanish : R.string.english), v -> chooseLanguage()));
+        View divider = new View(this);
+        divider.setBackgroundColor(UiKit.BORDER);
+        preferences.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        preferences.addView(UiKit.preference(this, R.string.theme,
+            UiKit.themeName(this, UiKit.themeIndex(this)), v -> chooseTheme()));
+        wrap.addView(preferences);
+
+        LinearLayout connection = UiKit.card(this);
+        connection.addView(UiKit.sectionTitle(this, getString(R.string.connection)));
+        connection.addView(UiKit.row(this,
+            UiKit.primaryBtn(this, getString(R.string.scan_pair), v -> showConnectDialog()),
+            UiKit.dangerBtn(this, getString(R.string.unpair), v -> {
+                PcApi.setToken(this, PcApi.currentHost(this), "");
+                toast(getString(R.string.unpaired));
+                showPairPinDialog();
+            })
+        ));
+        wrap.addView(connection);
+
+        LinearLayout tools = UiKit.card(this);
+        tools.addView(UiKit.sectionTitle(this, getString(R.string.phone_tools)));
+        android.widget.Switch volume = new android.widget.Switch(this);
+        volume.setText(R.string.volume_buttons);
+        volume.setTextColor(UiKit.FG);
+        volume.setMinimumHeight(UiKit.dp(this, 52));
+        volume.setSwitchPadding(UiKit.dp(this, 12));
+        volume.setChecked(PcApi.isHwVolumeEnabled(this));
+        volume.setOnCheckedChangeListener((button, enabled) -> PcApi.setHwVolumeEnabled(this, enabled));
+        tools.addView(volume);
+        tools.addView(UiKit.row(this,
+            UiKit.btn(this, getString(R.string.ir), v -> showIrDialog()),
+            UiKit.btn(this, getString(R.string.nfc), v -> showNfcDialog())
+        ));
+        tools.addView(UiKit.btn(this, getString(R.string.voice_command), v -> startVoiceCommand()));
+        wrap.addView(tools);
+
         LinearLayout powerCard = UiKit.card(this);
-        powerCard.addView(UiKit.sectionTitle(this, "POWER & WAKE-ON-LAN"));
+        powerCard.addView(UiKit.sectionTitle(this, getString(R.string.pc_power)));
         powerCard.addView(UiKit.row(this,
-            UiKit.btn(this, "Lock PC", v -> PcApi.runActionAsync(this, "power:lock")),
-            UiKit.btn(this, "Monitor Off", v -> PcApi.runActionAsync(this, "power:monitor_off"))
+            UiKit.btn(this, getString(R.string.sc_lock), v -> PcApi.runActionAsync(this, "power:lock")),
+            UiKit.btn(this, getString(R.string.monitor_off), v -> PcApi.runActionAsync(this, "power:monitor_off"))
         ));
         powerCard.addView(UiKit.row(this,
-            UiKit.btn(this, "Sleep", v -> PcApi.runActionAsync(this, "power:sleep")),
-            UiKit.btn(this, "Hibernate", v -> PcApi.runActionAsync(this, "power:hibernate"))
+            UiKit.btn(this, getString(R.string.sleep), v -> PcApi.runActionAsync(this, "power:sleep")),
+            UiKit.btn(this, getString(R.string.hibernate), v -> PcApi.runActionAsync(this, "power:hibernate"))
         ));
         powerCard.addView(UiKit.row(this,
-            UiKit.primaryBtn(this, "Wake-on-LAN", v -> showWolDialog()),
-            UiKit.dangerBtn(this, "Log Off", v -> PcApi.runActionAsync(this, "power:logoff"))
+            UiKit.primaryBtn(this, getString(R.string.wake), v -> showWolDialog()),
+            UiKit.dangerBtn(this, getString(R.string.logoff), v -> PcApi.runActionAsync(this, "power:logoff"))
         ));
         wrap.addView(powerCard);
 
-        LinearLayout hwCard = UiKit.card(this);
-        hwCard.addView(UiKit.sectionTitle(this, "ANDROID HARDWARE & AUTOMATION"));
-        hwCard.addView(UiKit.row(this,
-            UiKit.btn(this, "IR Blaster", v -> showIrDialog()),
-            UiKit.btn(this, "NFC Tags", v -> showNfcDialog()),
-            UiKit.btn(this, "Voice Cmd", v -> startVoiceCommand())
-        ));
-        CheckBox hwVol = new CheckBox(this);
-        hwVol.setText("Use phone volume buttons for PC volume");
-        hwVol.setTextColor(UiKit.FG);
-        hwVol.setChecked(PcApi.isHwVolumeEnabled(this));
-        hwVol.setOnCheckedChangeListener((cb, checked) -> PcApi.setHwVolumeEnabled(this, checked));
-        hwCard.addView(hwVol);
-        wrap.addView(hwCard);
-
-        wrap.addView(UiKit.themeCard(this, idx -> {
-            if (idx == UiKit.themeIndex(this)) return;
-            UiKit.setTheme(this, idx);
-            recreate();
-        }));
-
+        wrap.addView(UiKit.sectionTitle(this, getString(R.string.support)));
         // Non-intrusive, voluntary support elements
         wrap.addView(UiKit.gofundmeSupportCard(this, v -> {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GOFUNDME_URL)));
@@ -848,26 +890,43 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL)));
         }));
 
-        LinearLayout connCard = UiKit.card(this);
-        connCard.addView(UiKit.sectionTitle(this, "CONNECTION"));
-        connCard.addView(UiKit.row(this,
-            UiKit.btn(this, "Scan LAN / Pair", v -> showConnectDialog()),
-            UiKit.dangerBtn(this, "Unpair Token", v -> {
-                PcApi.setToken(this, PcApi.currentHost(this), "");
-                toast("Cleared saved pairing token");
-                showPairPinDialog();
-            })
-        ));
-        wrap.addView(connCard);
-
         sv.addView(wrap);
         return sv;
+    }
+
+    private void chooseLanguage() {
+        int selected = AppLanguage.spanish(this) ? 1 : 0;
+        String[] names = { getString(R.string.english), getString(R.string.spanish) };
+        new AlertDialog.Builder(this).setTitle(R.string.language)
+            .setSingleChoiceItems(names, selected, (dialog, index) -> {
+                dialog.dismiss();
+                if (index != selected) AppLanguage.select(this, index == 1 ? "es" : "en");
+            })
+            .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void chooseTheme() {
+        int selected = UiKit.themeIndex(this);
+        CharSequence[] names = new CharSequence[UiKit.THEMES.length];
+        for (int i = 0; i < names.length; i++) {
+            android.text.SpannableString item = new android.text.SpannableString("●   " + UiKit.themeName(this, i));
+            item.setSpan(new android.text.style.ForegroundColorSpan(Color.parseColor(UiKit.THEMES[i].accent)), 0, 1, 0);
+            names[i] = item;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.theme)
+            .setSingleChoiceItems(names, selected, (dialog, index) -> {
+                dialog.dismiss();
+                if (index == selected) return;
+                UiKit.setTheme(this, index);
+                recreate();
+            })
+            .setNegativeButton(R.string.cancel, null).show();
     }
 
     private void checkConnectionAndLoad() {
         PcApi.Host host = PcApi.currentHost(this);
         if (host.ip.isEmpty()) {
-            pcSubView.setText("Tap Connect to find your PC");
+            pcSubView.setText(getString(R.string.find_pc));
             return;
         }
         new Thread(() -> {
@@ -885,7 +944,7 @@ public class MainActivity extends Activity {
                         if (fsScreenView != null) fsScreenView.setPcSize(pcScreenW, pcScreenH);
                         statusDot.setBackground(UiKit.rounded(this, UiKit.OK, 0, 99f));
                         pcTitleView.setText(hostname);
-                        pcSubView.setText(PcApi.getIp(this) + " · " + pcScreenW + "×" + pcScreenH + " · UDP Fast");
+                        pcSubView.setText(PcApi.getIp(this) + " · " + pcScreenW + "×" + pcScreenH + " · " + getString(R.string.auto_udp));
                     });
                     if (PcApi.getToken(this).isEmpty()) {
                         ui.post(this::showPairPinDialog);
@@ -898,22 +957,22 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 if (!host.isCurrent(this)) return;
                 statusDot.setBackground(UiKit.rounded(this, UiKit.DANGER, 0, 99f));
-                pcSubView.setText("Offline — tap Connect to scan LAN");
+                pcSubView.setText(getString(R.string.offline));
             });
         }).start();
     }
 
     private void showConnectDialog() {
-        toast("Scanning LAN for Bloody Remote servers...");
+        toast(getString(R.string.scanning));
         new Thread(() -> {
             List<PcApi.DiscoveredPc> found = PcApi.discoverLan(900);
             ui.post(() -> {
                 List<String> items = new ArrayList<>();
                 for (PcApi.DiscoveredPc p : found) items.add(p.name + "  (" + p.ip + ":" + p.port + ")");
-                items.add("Enter IP manually...");
-                if (!PcApi.getIp(this).isEmpty()) items.add("Enter 6-digit Pairing PIN...");
+                items.add(getString(R.string.manual_ip));
+                if (!PcApi.getIp(this).isEmpty()) items.add(getString(R.string.enter_pin));
                 new AlertDialog.Builder(this)
-                    .setTitle("Bloody Remote Servers on LAN")
+                    .setTitle(getString(R.string.lan_title))
                     .setItems(items.toArray(new String[0]), (d, which) -> {
                         if (which < found.size()) {
                             PcApi.DiscoveredPc sel = found.get(which);
@@ -925,7 +984,7 @@ public class MainActivity extends Activity {
                             showPairPinDialog();
                         }
                     })
-                    .setNegativeButton("Close", null)
+                    .setNegativeButton(getString(R.string.close), null)
                     .show();
             });
         }).start();
@@ -936,9 +995,9 @@ public class MainActivity extends Activity {
         input.setHint("192.168.1.10:9520");
         if (!PcApi.getIp(this).isEmpty()) input.setText(PcApi.getIp(this) + ":" + PcApi.getPort(this));
         new AlertDialog.Builder(this)
-            .setTitle("PC IP:Port")
+            .setTitle(getString(R.string.host_port))
             .setView(input)
-            .setPositiveButton("Connect", (d, w) -> {
+            .setPositiveButton(getString(R.string.connect), (d, w) -> {
                 String raw = input.getText().toString().trim().replace("http://", "");
                 String ip = raw;
                 int port = PcApi.DEFAULT_PORT;
@@ -948,13 +1007,13 @@ public class MainActivity extends Activity {
                     try { port = Integer.parseInt(raw.substring(c + 1)); } catch (NumberFormatException invalid) { port = 0; }
                 }
                 if (!ip.matches("[a-zA-Z0-9][a-zA-Z0-9.-]*") || port < 1 || port > 65535) {
-                    toast("Enter a host name or IPv4 address and a port from 1 to 65535");
+                    toast(getString(R.string.bad_host));
                     return;
                 }
                 PcApi.saveHost(this, ip, port, ip);
                 checkConnectionAndLoad();
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show();
     }
 
@@ -963,13 +1022,13 @@ public class MainActivity extends Activity {
         if (host.ip.isEmpty()) { showConnectDialog(); return; }
         EditText pinInput = new EditText(this);
         pinInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        pinInput.setHint("6-digit PIN from PC server");
+        pinInput.setHint(getString(R.string.pin_hint));
         new AlertDialog.Builder(this)
-            .setTitle("Pair with " + PcApi.getPcName(this))
+            .setTitle(getString(R.string.pair_with, PcApi.getPcName(this)))
             .setView(pinInput)
-            .setPositiveButton("Pair", (d, w) -> {
+            .setPositiveButton(getString(R.string.pair), (d, w) -> {
                 String pin = pinInput.getText().toString().trim();
-                if (!pin.matches("[0-9]{6}")) { toast("Enter the six digits shown on your PC"); return; }
+                if (!pin.matches("[0-9]{6}")) { toast(getString(R.string.pin_digits)); return; }
                 new Thread(() -> {
                     try {
                         JSONObject body = new JSONObject();
@@ -979,18 +1038,18 @@ public class MainActivity extends Activity {
                         if (res.optBoolean("ok", false)) {
                             if (!PcApi.setToken(this, host, res.getString("token"))) return;
                             ui.post(() -> {
-                                toast("Paired!");
+                                toast(getString(R.string.paired));
                                 loadRemotes();
                             });
                         } else {
-                            ui.post(() -> toast("Invalid PIN"));
+                            ui.post(() -> toast(getString(R.string.bad_pin)));
                         }
                     } catch (Exception e) {
-                        ui.post(() -> toast("Pair failed: " + e.getMessage()));
+                        ui.post(() -> toast(getString(R.string.pair_error)));
                     }
                 }).start();
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show();
     }
 
@@ -1019,13 +1078,13 @@ public class MainActivity extends Activity {
             LinearLayout card = UiKit.card(this);
             ((LinearLayout.LayoutParams) card.getLayoutParams()).bottomMargin = UiKit.dp(this, 8f);
             TextView t = new TextView(this);
-            t.setText(r.optString("name"));
+            t.setText(RemoteLabels.localize(this, r.optString("name")));
             t.setTextColor(UiKit.FG);
             t.setTextSize(15f);
             t.setTypeface(Typeface.DEFAULT_BOLD);
             card.addView(t);
             TextView d = new TextView(this);
-            d.setText(r.optString("description"));
+            d.setText(RemoteLabels.localize(this, r.optString("description")));
             d.setTextColor(UiKit.MUTED);
             d.setTextSize(12f);
             card.addView(d);
@@ -1037,7 +1096,7 @@ public class MainActivity extends Activity {
     private void openRemoteDetail(JSONObject r) {
         remotesListBox.setVisibility(View.GONE);
         remoteDetailBox.setVisibility(View.VISIBLE);
-        remoteDetailTitle.setText(r.optString("name"));
+        remoteDetailTitle.setText(RemoteLabels.localize(this, r.optString("name")));
         remoteDetailGrid.removeAllViews();
         JSONArray rows = r.optJSONArray("rows");
         if (rows == null) return;
@@ -1048,7 +1107,7 @@ public class MainActivity extends Activity {
             View[] views = new View[btns.length()];
             for (int j = 0; j < btns.length(); j++) {
                 JSONObject b = btns.optJSONObject(j);
-                String label = b.optString("label");
+                String label = RemoteLabels.localize(this, b.optString("label"));
                 String action = b.optString("action");
                 views[j] = UiKit.btn(this, label, v -> PcApi.runActionAsync(this, action));
             }
@@ -1070,7 +1129,7 @@ public class MainActivity extends Activity {
                 curFileParent = res.optString("parent", "");
                 JSONArray entries = res.optJSONArray("entries");
                 ui.post(() -> {
-                    filesPathView.setText(curFilePath.isEmpty() ? "Drives" : curFilePath);
+                    filesPathView.setText(curFilePath.isEmpty() ? getString(R.string.drives) : curFilePath);
                     filesListBox.removeAllViews();
                     if (entries == null) return;
                     for (int i = 0; i < entries.length(); i++) {
@@ -1085,7 +1144,7 @@ public class MainActivity extends Activity {
                                     JSONObject ob = new JSONObject();
                                     ob.put("path", fullPath);
                                     PcApi.postAsync(this, "/api/files/open", ob.toString());
-                                    toast("Opening " + name);
+                                    toast(getString(R.string.opening, name));
                                 } catch (Exception ignored) {}
                             }
                         });
@@ -1106,7 +1165,7 @@ public class MainActivity extends Activity {
         if (screenStreaming) stopScreenStream();
         else {
             screenStreaming = true;
-            screenToggleBtn.setText("Stop Mirror");
+            screenToggleBtn.setText(getString(R.string.stop_mirror));
             ui.post(screenPoller);
         }
     }
@@ -1114,7 +1173,7 @@ public class MainActivity extends Activity {
     private void stopScreenStream() {
         screenStreaming = false;
         ui.removeCallbacks(screenPoller);
-        if (screenToggleBtn != null) screenToggleBtn.setText("Start Live Mirror");
+        if (screenToggleBtn != null) screenToggleBtn.setText(getString(R.string.start_mirror));
     }
 
     private void fetchScreenOnce(Runnable onDone) {
@@ -1143,8 +1202,8 @@ public class MainActivity extends Activity {
                 ui.post(() -> {
                     target.setText(txt);
                     ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("PC Clipboard", txt));
-                    toast("Pulled PC clipboard");
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.clipboard), txt));
+                    toast(getString(R.string.pulled));
                 });
             } catch (Exception ignored) {}
         }).start();
@@ -1159,12 +1218,12 @@ public class MainActivity extends Activity {
                 if (cs != null) txt = cs.toString();
             }
         }
-        if (txt.isEmpty()) { toast("Nothing to push"); return; }
+        if (txt.isEmpty()) { toast(getString(R.string.no_clip)); return; }
         try {
             JSONObject j = new JSONObject();
             j.put("text", txt);
             PcApi.postAsync(this, "/api/clipboard", j.toString());
-            toast("Sent to PC clipboard");
+            toast(getString(R.string.pushed));
         } catch (Exception ignored) {}
     }
 
@@ -1173,27 +1232,27 @@ public class MainActivity extends Activity {
         input.setHint("AA:BB:CC:DD:EE:FF");
         input.setText(PcApi.getMac(this));
         new AlertDialog.Builder(this)
-            .setTitle("Wake-on-LAN (PC MAC Address)")
+            .setTitle(getString(R.string.wol_address))
             .setView(input)
-            .setPositiveButton("Send Magic Packet", (d, w) -> {
+            .setPositiveButton(getString(R.string.wol_send), (d, w) -> {
                 String mac = input.getText().toString().trim();
                 PcApi.setMac(this, mac);
                 new Thread(() -> {
                     boolean ok = PcApi.sendWakeOnLan(mac);
-                    ui.post(() -> toast(ok ? "Wake-on-LAN sent!" : "Invalid MAC address"));
+                    ui.post(() -> toast(ok ? getString(R.string.wol_sent) : getString(R.string.bad_mac)));
                 }).start();
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show();
     }
 
     private void startVoiceCommand() {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
-        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Say: play, pause, mute, volume up, lock, sleep, or type ...");
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, AppLanguage.spanish(this) ? "es-419" : "en-US");
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt));
         try { startActivityForResult(i, REQ_VOICE); }
-        catch (Exception e) { toast("Speech recognizer unavailable"); }
+        catch (Exception e) { toast(getString(R.string.voice_failed)); }
     }
 
     @Override
@@ -1207,7 +1266,11 @@ public class MainActivity extends Activity {
 
     private void dispatchVoice(String raw) {
         String cmd = raw.toLowerCase(Locale.US).trim();
-        if (cmd.startsWith("type ")) PcApi.sendTextAsync(this, raw.substring(5));
+        if (AppLanguage.spanish(this)) {
+            String action = SpanishVoice.action(cmd);
+            if (action != null) PcApi.runActionAsync(this, action);
+            else PcApi.sendTextAsync(this, SpanishVoice.dictation(raw));
+        } else if (cmd.startsWith("type ")) PcApi.sendTextAsync(this, raw.substring(5));
         else if (cmd.contains("play") || cmd.contains("pause")) PcApi.runActionAsync(this, "key:media_play_pause");
         else if (cmd.contains("mute")) PcApi.runActionAsync(this, "key:volume_mute");
         else if (cmd.contains("volume up") || cmd.contains("louder")) PcApi.runActionAsync(this, "key:volume_up");
@@ -1217,13 +1280,13 @@ public class MainActivity extends Activity {
         else if (cmd.contains("lock")) PcApi.runActionAsync(this, "power:lock");
         else if (cmd.contains("sleep")) PcApi.runActionAsync(this, "power:sleep");
         else PcApi.sendTextAsync(this, raw);
-        toast("Voice -> " + raw);
+        toast(getString(R.string.voice_result, raw));
     }
 
     private void showIrDialog() {
         ConsumerIrManager ir = (ConsumerIrManager) getSystemService(CONSUMER_IR_SERVICE);
-        if (ir == null || !ir.hasIrEmitter()) { toast("No IR blaster on this device"); return; }
-        String[] presets = { "TV Power (NEC 38kHz)", "TV Vol+ (NEC 38kHz)", "TV Vol- (NEC 38kHz)", "TV Mute (NEC 38kHz)" };
+        if (ir == null || !ir.hasIrEmitter()) { toast(getString(R.string.ir_missing)); return; }
+        String[] presets = { getString(R.string.tv_power), getString(R.string.tv_up), getString(R.string.tv_down), getString(R.string.tv_mute) };
         int[][] patterns = {
             { 9000, 4500, 560, 560, 560, 1690, 560, 560, 560, 1690, 560 },
             { 9000, 4500, 560, 1690, 560, 560, 560, 560, 560, 1690, 560 },
@@ -1231,12 +1294,12 @@ public class MainActivity extends Activity {
             { 9000, 4500, 560, 560, 560, 560, 560, 1690, 560, 1690, 560 }
         };
         new AlertDialog.Builder(this)
-            .setTitle("IR Blaster Actions")
+            .setTitle(getString(R.string.ir_actions))
             .setItems(presets, (d, which) -> {
                 ir.transmit(38000, patterns[which]);
-                toast("Sent IR: " + presets[which]);
+                toast(getString(R.string.ir_sent, presets[which]));
             })
-            .setNegativeButton("Close", null)
+            .setNegativeButton(getString(R.string.close), null)
             .show();
     }
 
@@ -1244,16 +1307,22 @@ public class MainActivity extends Activity {
         "key:media_play_pause", "key:volume_mute", "power:lock", "power:sleep", "combo:win+d"
     };
 
+    private String nfcLabel(String action) {
+        int[] names = { R.string.sc_play_pause, R.string.widget_mute, R.string.sc_lock, R.string.sleep, R.string.desktop };
+        return getString(names[java.util.Arrays.asList(NFC_ACTIONS).indexOf(action)]);
+    }
+
     private void showNfcDialog() {
-        if (nfcAdapter == null) { toast("NFC not supported"); return; }
-        String[] actions = NFC_ACTIONS;
+        if (nfcAdapter == null) { toast(getString(R.string.nfc_missing)); return; }
+        String[] actions = new String[NFC_ACTIONS.length];
+        for (int i = 0; i < actions.length; i++) actions[i] = nfcLabel(NFC_ACTIONS[i]);
         new AlertDialog.Builder(this)
-            .setTitle("Write Action to NFC Tag")
+            .setTitle(getString(R.string.nfc_write))
             .setItems(actions, (d, which) -> {
-                pendingNfcWriteAction = actions[which];
-                toast("Tap an NFC tag to bind: " + pendingNfcWriteAction);
+                pendingNfcWriteAction = NFC_ACTIONS[which];
+                toast(getString(R.string.nfc_tap, nfcLabel(pendingNfcWriteAction)));
             })
-            .setNegativeButton("Cancel", (d, w) -> pendingNfcWriteAction = null)
+            .setNegativeButton(getString(R.string.cancel), (d, w) -> pendingNfcWriteAction = null)
             .show();
     }
 
@@ -1283,7 +1352,7 @@ public class MainActivity extends Activity {
                     String payload = new String(record.getPayload(), StandardCharsets.UTF_8);
                     if (!java.util.Arrays.asList(NFC_ACTIONS).contains(payload)) return;
                     PcApi.runActionAsync(this, payload);
-                    toast("NFC -> " + payload);
+                    toast(nfcLabel(payload));
                 }
             }
         }
@@ -1292,13 +1361,13 @@ public class MainActivity extends Activity {
     private void writeNfcTag(Tag tag, String action) {
         try {
             Ndef ndef = Ndef.get(tag);
-            if (ndef == null) { toast("Tag does not support NDEF"); return; }
+            if (ndef == null) { toast(getString(R.string.nfc_invalid)); return; }
             ndef.connect();
             NdefRecord rec = NdefRecord.createMime("application/vnd.pcremote.action", action.getBytes(StandardCharsets.UTF_8));
             ndef.writeNdefMessage(new NdefMessage(new NdefRecord[]{ rec }));
             ndef.close();
-            toast("Wrote NFC tag: " + action);
-        } catch (Exception e) { toast("NFC write failed: " + e.getMessage()); }
+            toast(getString(R.string.nfc_done, nfcLabel(action)));
+        } catch (Exception e) { toast(getString(R.string.nfc_failed)); }
     }
 
     private void toast(String msg) { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); }

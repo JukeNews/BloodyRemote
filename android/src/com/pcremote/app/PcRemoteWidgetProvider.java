@@ -12,8 +12,12 @@ public class PcRemoteWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager mgr, int[] appWidgetIds) {
+        Context strings = AppLanguage.localized(context);
         for (int id : appWidgetIds) {
             RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_pc_remote);
+            rv.setTextViewText(R.id.w_play, strings.getString(R.string.widget_play));
+            rv.setTextViewText(R.id.w_mute, strings.getString(R.string.widget_mute));
+            rv.setTextViewText(R.id.w_lock, strings.getString(R.string.widget_lock));
             bind(context, rv, R.id.w_play, "key:media_play_pause", 101);
             bind(context, rv, R.id.w_mute, "key:volume_mute", 102);
             bind(context, rv, R.id.w_vol_up, "key:volume_up", 103);

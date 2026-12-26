@@ -59,7 +59,7 @@ struct ScreenMirrorView: View {
                                 }
                             )
                     } else {
-                        Text(streaming ? "Capturing desktop..." : "Tap Start Live Mirror")
+                        (streaming ? Text("Capturing desktop...") : Text("Tap Start Live Mirror"))
                             .foregroundColor(.gray)
                     }
                 }
@@ -132,7 +132,7 @@ struct ScreenMirrorView: View {
     }
 
     private func hudBtn(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
+        Button(LocalizedStringKey(title), action: action)
             .font(.caption2.bold())
             .padding(.horizontal, 9)
             .padding(.vertical, 6)
