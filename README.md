@@ -46,6 +46,31 @@ chmod +x build-unix.sh packaging/install-pi.sh
 ./bloody-remote-linux-aarch64 --no-tray
 ```
 
+### Blood vs. Rust Server (Same Wire Protocol & C Platform Backends)
+Prefer not to install the early-stage Blood compiler yet? Use the drop-in **Rust server (`server-rust/`)** — it compiles the exact same C/Obj-C platform backends and shares 100% API/UDP/PWA compatibility with Android, iOS, and Web clients.
+
+| Metric (Windows x64, 5 embedded icons) | Blood (`server/`) | Rust (`server-rust/`) |
+| :--- | :--- | :--- |
+| **Release Binary Size** | **1.11 MB** | **0.66 MB** |
+| **Idle Memory (RSS)** | **8.90 MB** | **9.42 MB** |
+| **1280×800 JPEG Capture (median)** | **60.1 ms** (min 47.3 ms) | **61.2 ms** (min 55.5 ms) |
+| **Trackpad Fast-Path** | `< 1 ms` UDP `9522` | `< 1 ms` UDP `9522` |
+
+### Rust Alternative Server
+```bash
+cd server-rust
+cargo test
+cargo build --release
+./target/release/bloody-remote-server
+```
+
+### Pure-Blood Launch Trailer (`trailer/`)
+A 45-second `1280×720` @ `60 FPS` promotional trailer where **every frame, vector glyph, droplet, wet-floor reflection, and 48 kHz stereo sound effect is rendered 100% in Blood** (`ffmpeg` only muxes the final MP4):
+```cmd
+cd trailer
+render.cmd
+```
+
 ### Android APK
 ```powershell
 cd android

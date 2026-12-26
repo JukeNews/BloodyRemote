@@ -1,0 +1,99 @@
+namespace bloody_trailer
+
+// Pure-Blood trailer renderer:
+//   --preview : writes 10 PNG keyframes into out/preview_*.png for visual QA (<2s)
+//   (default) : writes out/trailer_audio.wav (48kHz stereo) + streams 2,700 raw 1280x720 RGB24 frames to stdout
+
+priv fn save_png(c: view Canvas, path: str) needs { std.sys.Fs } fails { image.Error, std.sys.IoError } {
+    let n = c.w.to_u64() * c.h.to_u64() * 4u64
+    let copy = Vec.filled<u8>(n, 0u8)
+    let i = 0u64
+    while i < n {
+        copy[i] = c.px[i]
+        i = i + 1u64
+    }
+    let img = image.Image {
+        w: c.w.to_u32(),
+        h: c.h.to_u32(),
+        pixels: move copy,
+    }
+    let png = image.png_encode(img)?
+    std.sys.Fs.write(path, png)?
+}
+
+priv fn is_preview() -> bool needs { std.sys.Env } {
+    let args = std.os.args()
+    let i = 0u64
+    while i < args.len() {
+        if args[i] == "--preview" {
+            return true
+        }
+        i = i + 1u64
+    }
+    false
+}
+
+priv fn is_audio_only() -> bool needs { std.sys.Env } {
+    let args = std.os.args()
+    let i = 0u64
+    while i < args.len() {
+        if args[i] == "--audio-only" {
+            return true
+        }
+        i = i + 1u64
+    }
+    false
+}
+
+pub fn main() fails { std.sys.IoError, image.Error, audio.Error } {
+    provide { std.sys.Host } {
+        std.sys.Fs.make_dir_all("out")?
+        let icon_bytes = std.sys.Fs.read("../server/assets/tray_icon.png")?
+        let icon = image.decode(icon_bytes.items.slice(0u64, icon_bytes.len()), image.Caps.default())?
+        let canvas = Canvas.new(W, H)
+
+        if is_audio_only() {
+            let wav = render_soundtrack()?
+            std.sys.Fs.write("out/trailer_audio.wav", wav)?
+            return
+        }
+
+        if is_preview() {
+            let wav = render_soundtrack()?
+            std.sys.Fs.write("out/trailer_audio.wav", wav)?
+
+            let times: [f64; 10] = [1.2, 4.8, 8.4, 11.2, 14.8, 19.2, 24.4, 29.8, 34.4, 42.5]
+            let names: [str; 10] = [
+                "out/preview_01_hook.png",
+                "out/preview_02_title.png",
+                "out/preview_03_onefile.png",
+                "out/preview_04_size.png",
+                "out/preview_05_latency.png",
+                "out/preview_06_burst.png",
+                "out/preview_07_mirror.png",
+                "out/preview_08_platforms.png",
+                "out/preview_09_terminal.png",
+                "out/preview_10_outro.png",
+            ]
+            let k = 0u64
+            while k < 10u64 {
+                render_scene_frame(mut canvas, icon, times[k])
+                save_png(canvas, names[k])?
+                k = k + 1u64
+            }
+            return
+        }
+
+        // Full 60 FPS stream: write raw RGB24 frames directly to stdout for ffmpeg pipe
+        let rgb_len = W.to_u64() * H.to_u64() * 3u64
+        let rgb = Vec.filled<u8>(rgb_len, 0u8)
+        let f = 0i32
+        while f < TOTAL_FRAMES {
+            let t = f.to_f64() / FPS.to_f64()
+            render_scene_frame(mut canvas, icon, t)
+            canvas.to_rgb24(mut rgb.items.slice_mut(0u64, rgb_len))
+            std.sys.Stdio.write_out(rgb.items.slice(0u64, rgb_len))?
+            f = f + 1i32
+        }
+    }
+}

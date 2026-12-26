@@ -1,0 +1,11 @@
+Package {
+    name: "bloody_trailer"
+    version: "1.0.0"
+    entry: "bloody_trailer.main"
+    deps: [
+        Dep { name: "image", source: .Blood }
+        Dep { name: "audio", source: .Blood, caps: [.Fs] }
+        Dep { name: "audio.sfx", source: .Blood, caps: [.Fs] }
+        Dep { name: "svg", source: .Blood }
+    ]
+}

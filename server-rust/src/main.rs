@@ -1,0 +1,502 @@
+mod auth;
+mod ffi;
+mod files;
+mod remotes;
+mod screen;
+
+use auth::{format_pin, AuthState, ACTIVE_WINDOW};
+use rand::Rng;
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
+
+const DEFAULT_PORT: u16 = 9520;
+
+#[derive(Serialize)]
+struct HealthResp {
+    ok: bool,
+    name: &'static str,
+    hostname: String,
+    platform: String,
+    version: &'static str,
+    screen_width: i32,
+    screen_height: i32,
+    udp_port: u16,
+    auth_required: bool,
+    paused: bool,
+    active_connections: i32,
+}
+
+#[derive(Deserialize)]
+struct PairReq {
+    pin: String,
+    #[serde(default = "default_unknown")]
+    device: String,
+}
+fn default_unknown() -> String {
+    "unknown".to_string()
+}
+
+#[derive(Serialize)]
+struct PairResp {
+    ok: bool,
+    token: String,
+    udp_port: u16,
+}
+
+#[derive(Serialize)]
+struct OkResp {
+    ok: bool,
+    count: i32,
+}
+
+#[derive(Serialize)]
+struct ErrResp {
+    ok: bool,
+    error: String,
+}
+
+#[derive(Deserialize)]
+struct MouseMoveReq {
+    dx: i32,
+    dy: i32,
+}
+
+#[derive(Deserialize)]
+struct MouseButtonReq {
+    #[serde(default = "default_left")]
+    button: String,
+    #[serde(default = "default_click")]
+    action: String,
+}
+fn default_left() -> String {
+    "left".to_string()
+}
+fn default_click() -> String {
+    "click".to_string()
+}
+
+#[derive(Deserialize)]
+struct MouseScrollReq {
+    #[serde(default)]
+    dx: i32,
+    #[serde(default)]
+    dy: i32,
+}
+
+#[derive(Deserialize)]
+struct MouseAbsReq {
+    x: i32,
+    y: i32,
+    #[serde(default)]
+    button: i32,
+}
+
+#[derive(Deserialize)]
+struct KeyReq {
+    #[serde(default)]
+    key: String,
+    #[serde(default)]
+    vk: u16,
+    #[serde(default = "default_tap")]
+    action: String,
+}
+fn default_tap() -> String {
+    "tap".to_string()
+}
+
+#[derive(Deserialize)]
+struct TextReq {
+    text: String,
+}
+
+#[derive(Deserialize)]
+struct PowerReq {
+    action: String,
+}
+
+#[derive(Deserialize)]
+struct ListFilesReq {
+    #[serde(default)]
+    path: String,
+}
+
+#[derive(Serialize)]
+struct ClipboardResp {
+    ok: bool,
+    text: String,
+}
+
+fn json_resp<T: Serialize>(status: u16, val: &T) -> Response<std::io::Cursor<Vec<u8>>> {
+    let body = serde_json::to_vec(val).unwrap_or_default();
+    Response::from_data(body)
+        .with_status_code(StatusCode(status))
+        .with_header(Header::from_bytes("Content-Type", "application/json").unwrap())
+}
+
+fn json_err(status: u16, msg: impl Into<String>) -> Response<std::io::Cursor<Vec<u8>>> {
+    json_resp(status, &ErrResp { ok: false, error: msg.into() })
+}
+
+fn query_param<'a>(query: &'a str, key: &str) -> Option<&'a str> {
+    for part in query.split('&') {
+        if let Some((k, v)) = part.split_once('=') {
+            if k == key {
+                return Some(v);
+            }
+        }
+    }
+    None
+}
+
+fn split_url(url: &str) -> (&str, &str) {
+    url.split_once('?').unwrap_or((url, ""))
+}
+
+fn bearer_token(req: &Request) -> Option<String> {
+    for h in req.headers() {
+        if h.field.equiv("Authorization") {
+            let v = h.value.as_str().trim();
+            if let Some(tok) = v.strip_prefix("Bearer ") {
+                return Some(tok.trim().to_string());
+            }
+        }
+    }
+    None
+}
+
+fn read_body(req: &mut Request) -> Option<String> {
+    let mut s = String::new();
+    req.as_reader().read_to_string(&mut s).ok()?;
+    Some(s)
+}
+
+fn asset_path(rel: &str) -> PathBuf {
+    let p = PathBuf::from(rel);
+    if p.exists() {
+        return p;
+    }
+    let alt = PathBuf::from("../server").join(rel);
+    if alt.exists() {
+        return alt;
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let c1 = dir.join(rel);
+            if c1.exists() {
+                return c1;
+            }
+            let c2 = dir.join("../../../server").join(rel);
+            if c2.exists() {
+                return c2;
+            }
+        }
+    }
+    p
+}
+
+fn resolve_args() -> (u16, bool) {
+    let args: Vec<String> = std::env::args().collect();
+    let mut port = DEFAULT_PORT;
+    let mut no_tray = false;
+    let mut i = 1;
+    while i < args.len() {
+        if args[i] == "--port" && i + 1 < args.len() {
+            if let Ok(p) = args[i + 1].parse::<u16>() {
+                if p >= 1 {
+                    port = p;
+                }
+            }
+            i += 1;
+        } else if args[i] == "--no-tray" {
+            no_tray = true;
+        }
+        i += 1;
+    }
+    (port, no_tray)
+}
+
+fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
+    let method = req.method().clone();
+    let url = req.url().to_string();
+    let (path, query) = split_url(&url);
+
+    let resp = match (method, path) {
+        (Method::Get, "/") => match fs::read(asset_path("web/index.html")) {
+            Ok(bytes) => Response::from_data(bytes)
+                .with_header(Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap()),
+            Err(_) => Response::from_data(b"web/index.html not found".to_vec()).with_status_code(StatusCode(404)),
+        },
+        (Method::Get, "/assets/tray_icon.png") => match fs::read(asset_path("assets/tray_icon.png")) {
+            Ok(bytes) => Response::from_data(bytes)
+                .with_header(Header::from_bytes("Content-Type", "image/png").unwrap()),
+            Err(_) => Response::from_data(b"icon not found".to_vec()).with_status_code(StatusCode(404)),
+        },
+        (Method::Get, "/favicon.ico") => match fs::read(asset_path("assets/tray_icon.ico")) {
+            Ok(bytes) => Response::from_data(bytes)
+                .with_header(Header::from_bytes("Content-Type", "image/x-icon").unwrap()),
+            Err(_) => Response::from_data(b"favicon not found".to_vec()).with_status_code(StatusCode(404)),
+        },
+        (Method::Get, "/manifest.webmanifest") => match fs::read(asset_path("web/manifest.webmanifest")) {
+            Ok(bytes) => Response::from_data(bytes)
+                .with_header(Header::from_bytes("Content-Type", "application/manifest+json; charset=utf-8").unwrap()),
+            Err(_) => Response::from_data(b"manifest not found".to_vec()).with_status_code(StatusCode(404)),
+        },
+        (Method::Get, "/api/health") => {
+            let (active, total) = {
+                let st = auth.lock().unwrap();
+                (st.active_count(ACTIVE_WINDOW), st.total_paired())
+            };
+            ffi::tray_set_stats(active, total);
+            json_resp(
+                200,
+                &HealthResp {
+                    ok: true,
+                    name: "Bloody Remote",
+                    hostname: ffi::get_hostname(),
+                    platform: ffi::get_platform_id(),
+                    version: "1.2.0-rust",
+                    screen_width: ffi::screen_width(),
+                    screen_height: ffi::screen_height(),
+                    udp_port: 9522,
+                    auth_required: true,
+                    paused: ffi::is_paused(),
+                    active_connections: active,
+                },
+            )
+        }
+        (Method::Post, "/api/pair") => {
+            let Some(raw) = read_body(&mut req) else {
+                let _ = req.respond(json_err(400, "invalid utf8"));
+                return;
+            };
+            let Ok(parsed) = serde_json::from_str::<PairReq>(&raw) else {
+                let _ = req.respond(json_err(400, "invalid json"));
+                return;
+            };
+            let salt = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos() as u64)
+                .unwrap_or(0);
+            let mut st = auth.lock().unwrap();
+            match st.pair(&parsed.pin, &parsed.device, salt) {
+                Some(tok) => {
+                    let active = st.active_count(ACTIVE_WINDOW);
+                    let total = st.total_paired();
+                    drop(st);
+                    ffi::register_udp_token(&tok);
+                    ffi::tray_set_stats(active, total);
+                    ffi::log_line(&format!(
+                        "Paired device: {} (active={active}, total={total})",
+                        parsed.device
+                    ));
+                    json_resp(
+                        200,
+                        &PairResp {
+                            ok: true,
+                            token: tok,
+                            udp_port: 9522,
+                        },
+                    )
+                }
+                None => {
+                    drop(st);
+                    ffi::log_line(&format!("Rejected invalid PIN attempt from device: {}", parsed.device));
+                    json_err(401, "invalid pin")
+                }
+            }
+        }
+        (m, p) => {
+            let tok = bearer_token(&req).or_else(|| query_param(query, "token").map(|s| s.to_string()));
+            let ok = match tok {
+                Some(ref t) => {
+                    let mut st = auth.lock().unwrap();
+                    let v = st.verify(t);
+                    if v {
+                        ffi::tray_set_stats(st.active_count(ACTIVE_WINDOW), st.total_paired());
+                    }
+                    v
+                }
+                None => false,
+            };
+            if !ok {
+                let _ = req.respond(json_err(401, "unauthorized"));
+                return;
+            }
+
+            match (m, p) {
+                (Method::Get, "/api/remotes") => json_resp(
+                    200,
+                    &remotes::RemotesResp {
+                        ok: true,
+                        remotes: remotes::builtin_remotes(),
+                    },
+                ),
+                (Method::Get, "/api/screen/meta") => json_resp(
+                    200,
+                    &screen::ScreenMetaResp {
+                        ok: true,
+                        width: ffi::screen_width(),
+                        height: ffi::screen_height(),
+                        cursor_x: ffi::cursor_x(),
+                        cursor_y: ffi::cursor_y(),
+                        is_text_cursor: ffi::is_text_cursor(),
+                    },
+                ),
+                (Method::Get, "/api/screen/frame") => {
+                    let w = query_param(query, "w")
+                        .and_then(|s| s.parse::<i32>().ok())
+                        .unwrap_or(960)
+                        .clamp(320, 1920);
+                    let q = query_param(query, "q")
+                        .and_then(|s| s.parse::<i32>().ok())
+                        .unwrap_or(65)
+                        .clamp(30, 95) as u8;
+                    match screen::capture_jpeg(w, q) {
+                        Some(jpeg) => Response::from_data(jpeg)
+                            .with_header(Header::from_bytes("Content-Type", "image/jpeg").unwrap())
+                            .with_header(Header::from_bytes("Cache-Control", "no-store").unwrap()),
+                        None => json_err(500, "screen capture failed"),
+                    }
+                }
+                (Method::Get, "/api/clipboard") => json_resp(
+                    200,
+                    &ClipboardResp {
+                        ok: true,
+                        text: ffi::get_clipboard_text(),
+                    },
+                ),
+                (Method::Post, other) => {
+                    if ffi::is_paused() {
+                        let _ = req.respond(json_err(503, "server paused"));
+                        return;
+                    }
+                    let Some(raw) = read_body(&mut req) else {
+                        let _ = req.respond(json_err(400, "invalid utf8"));
+                        return;
+                    };
+                    match other {
+                        "/api/clipboard" => match serde_json::from_str::<TextReq>(&raw) {
+                            Ok(p) => {
+                                let ok = ffi::set_clipboard_text(&p.text);
+                                json_resp(200, &OkResp { ok, count: i32::from(ok) })
+                            }
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/input/mouse/move" => match serde_json::from_str::<MouseMoveReq>(&raw) {
+                            Ok(p) => json_resp(200, &OkResp { ok: true, count: ffi::mouse_move(p.dx, p.dy) }),
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/input/mouse/button" => match serde_json::from_str::<MouseButtonReq>(&raw) {
+                            Ok(p) => json_resp(
+                                200,
+                                &OkResp {
+                                    ok: true,
+                                    count: ffi::mouse_button(ffi::lookup_button(&p.button), ffi::lookup_action(&p.action)),
+                                },
+                            ),
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/input/mouse/scroll" => match serde_json::from_str::<MouseScrollReq>(&raw) {
+                            Ok(p) => json_resp(200, &OkResp { ok: true, count: ffi::mouse_scroll(p.dx, p.dy) }),
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/input/mouse/abs" => match serde_json::from_str::<MouseAbsReq>(&raw) {
+                            Ok(p) => json_resp(200, &OkResp { ok: true, count: ffi::mouse_abs_click(p.x, p.y, p.button) }),
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/input/key" => match serde_json::from_str::<KeyReq>(&raw) {
+                            Ok(p) => {
+                                let vk = if p.vk != 0 {
+                                    Some(p.vk)
+                                } else {
+                                    remotes::lookup_combo_key(&p.key)
+                                };
+                                match vk {
+                                    Some(code) => json_resp(200, &OkResp { ok: true, count: ffi::key_vk(code, ffi::lookup_action(&p.action)) }),
+                                    None => json_err(400, "unknown key"),
+                                }
+                            }
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/input/text" => match serde_json::from_str::<TextReq>(&raw) {
+                            Ok(p) => json_resp(200, &OkResp { ok: true, count: ffi::type_text(&p.text) }),
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/power" => match serde_json::from_str::<PowerReq>(&raw) {
+                            Ok(p) => {
+                                let kind = ffi::lookup_power(&p.action);
+                                if kind == 0 {
+                                    json_err(400, "unknown power action")
+                                } else {
+                                    let n = ffi::power_action(kind);
+                                    json_resp(200, &OkResp { ok: n != 0, count: n })
+                                }
+                            }
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/remotes/run" => match serde_json::from_str::<remotes::RunActionReq>(&raw) {
+                            Ok(p) => {
+                                let n = remotes::dispatch_remote_action(&p.action);
+                                json_resp(200, &OkResp { ok: n != 0, count: n })
+                            }
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/files/list" => match serde_json::from_str::<ListFilesReq>(&raw) {
+                            Ok(p) => json_resp(200, &files::list_directory(&p.path)),
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        "/api/files/open" => match serde_json::from_str::<files::OpenFileReq>(&raw) {
+                            Ok(p) => {
+                                let n = ffi::shell_open(&p.path);
+                                json_resp(200, &OkResp { ok: n != 0, count: n })
+                            }
+                            Err(_) => json_err(400, "invalid json"),
+                        },
+                        _ => json_err(404, "not found"),
+                    }
+                }
+                _ => json_err(404, "not found"),
+            }
+        }
+    };
+
+    let _ = req.respond(resp);
+}
+
+fn main() {
+    let (port, no_tray) = resolve_args();
+    let pin = format_pin(rand::thread_rng().gen_range(0..1_000_000));
+
+    ffi::start_udp_services(port);
+    if !no_tray {
+        ffi::tray_start(port, &pin);
+    }
+
+    let host = ffi::get_hostname();
+    let plat = ffi::get_platform_id();
+    let lan_ip = ffi::get_lan_ip();
+
+    ffi::log_line(&format!("=== Bloody Remote Server v1.2.0-rust ({plat}) - {host} ==="));
+    ffi::log_line(&format!("HTTP/PWA:      http://{lan_ip}:{port} (listening on 0.0.0.0:{port})"));
+    ffi::log_line("LAN Discovery: UDP 9521 | Fast Input: UDP 9522");
+    ffi::log_line(&format!("Pairing PIN:   {pin}"));
+
+    let auth = Arc::new(Mutex::new(AuthState::new_with_pin(pin)));
+    let tick_auth = Arc::clone(&auth);
+    thread::spawn(move || loop {
+        thread::sleep(Duration::from_secs(5));
+        let st = tick_auth.lock().unwrap();
+        ffi::tray_set_stats(st.active_count(ACTIVE_WINDOW), st.total_paired());
+    });
+
+    let server = Server::http(format!("0.0.0.0:{port}")).expect("failed to bind HTTP port");
+    for req in server.incoming_requests() {
+        let auth_clone = Arc::clone(&auth);
+        thread::spawn(move || handle(req, &auth_clone));
+    }
+}

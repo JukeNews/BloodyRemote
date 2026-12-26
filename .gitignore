@@ -3,6 +3,14 @@ server/.blood/
 server/*.exe
 server/*.pdb
 server/*.obj
+trailer/.blood/
+trailer/*.exe
+trailer/*.pdb
+trailer/*.obj
+trailer/out/
+
+# Rust build outputs
+server-rust/target/
 
 # Android build outputs & signing keys
 android/build/

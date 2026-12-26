@@ -1,0 +1,23 @@
+[package]
+name = "bloody-remote-server"
+version = "1.2.0"
+edition = "2021"
+description = "Cross-platform drop-in Rust alternative server for Bloody Remote (100% wire-compatible with Blood server, Android, iOS, and Web PWA)"
+license = "MIT"
+
+[dependencies]
+tiny_http = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+rand = "0.8"
+jpeg-encoder = "0.6"
+
+[build-dependencies]
+cc = "1"
+
+[profile.release]
+lto = true
+opt-level = "z"
+codegen-units = 1
+strip = true
