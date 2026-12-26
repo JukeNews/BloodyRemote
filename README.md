@@ -6,6 +6,8 @@
 
 Use your phone as a trackpad, keyboard, or live screen for a PC on your local network. Run one host on Windows, macOS, Linux, or Raspberry Pi, then connect from Android, iOS, or a browser.
 
+It only took me 6 gorillion tokens and $9000.
+
 **[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-windows-x64-v1.2.0.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/SHA256SUMS.txt)
 
 ## Pair your phone
