@@ -2,9 +2,16 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-BLOOD="${BLOOD:-$(command -v blood || echo "$HOME/.blood/v0.0.23/bin/blood")}"
+BLOOD="${BLOOD:-$(command -v blood || echo "$HOME/.blood/v0.0.25/bin/blood")}"
 if [ ! -x "$BLOOD" ]; then
-  echo "Blood compiler not found. Install Blood v0.0.23 or set BLOOD=/path/to/blood" >&2
+  echo "Blood compiler not found. Install Blood v0.0.25 or set BLOOD=/path/to/blood" >&2
+  exit 1
+fi
+
+export BLOOD_TOOLCHAIN=local
+version="$("$BLOOD" --version)"
+if [[ ! "$version" =~ ^blood[[:space:]]0\.0\.25([[:space:]]|$) ]]; then
+  echo "Expected Blood v0.0.25; got $version" >&2
   exit 1
 fi
 

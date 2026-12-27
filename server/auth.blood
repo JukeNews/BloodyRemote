@@ -123,3 +123,28 @@ test "auth pair and verify" {
     assert auth.total_paired() == 1i32
     assert format_pin(42u64) == "000042"
 }
+
+test "rejected credentials never create or refresh a pairing" {
+    let auth = AuthState.new_with_pin("000042")
+    assert auth.pair("42", "fixture", 10u64).is_none()
+    assert auth.total_paired() == 0i32
+    let token = auth.pair("000042", "fixture", 10u64) ?? ""
+    assert !token.is_empty()
+    assert !auth.tokens.contains(token)
+    assert auth.tokens.contains(hash_token(token))
+    assert !auth.verify("", 20u64)
+    assert !auth.verify(hash_token(token), 20u64)
+    assert auth.active_count(20u64, 9u64) == 0i32
+    assert auth.verify(token, 20u64)
+    assert auth.active_count(20u64, 0u64) == 1i32
+}
+
+test "repeated pairing issues distinct credentials and keeps both valid" {
+    let auth = AuthState.new_with_pin("000042")
+    let first = auth.pair("000042", "fixture", 1u64) ?? ""
+    let second = auth.pair("000042", "fixture", 1u64) ?? ""
+    assert first != second
+    assert auth.verify(first, 2u64)
+    assert auth.verify(second, 2u64)
+    assert auth.total_paired() == 2i32
+}

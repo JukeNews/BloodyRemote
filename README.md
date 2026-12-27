@@ -48,7 +48,11 @@ https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
 
 ## Architecture
 
-1. **Cross-Platform Host Server (`server/`)** — Written in native **Blood (`v0.0.23`)** with thin per-OS C/Obj-C FFI shims:
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e479c1ce9801ab7336abdb94b9e36f68563c6918e4717d1251ac54ea65e33f90 -->
+
+1. **Cross-Platform Host Server (`server/`)** — Written in native **Blood (`v0.0.25`)** with thin per-OS C/Obj-C FFI shims:
    - **Windows (`c/win32_input.c`, `c/win32_tray.c`, `c/win32_update.c`)**: `SendInput`, GDI desktop capture, `GetCursorInfo` I-beam detection, native `Shell_NotifyIconW` system tray (headless `-Wl,/SUBSYSTEM:WINDOWS`), `%LOCALAPPDATA%\PC Remote\server.log`.
    - **macOS (`c/macos_input.m`, `c/macos_tray.m`)**: `CoreGraphics` `CGEvent` + `CGDisplayCreateImage`, `NSCursor` I-beam detection, `NSPasteboard`, native `NSStatusBar` menu bar tray, `~/Library/Logs/BloodyRemote/server.log`.
    - **Linux & Raspberry Pi (`c/linux_input.c`, `c/linux_tray.c`)**: Zero compile-time X11/GTK dev deps! Uses `/dev/uinput` (works on **Wayland / Pi OS Bookworm `labwc`** and X11) with `dlopen` X11/XTest fallback, X11 `XGetImage` + Wayland `grim` screen capture, `dlopen` Ayatana AppIndicator tray, and `--no-tray` headless/`systemd` mode.
@@ -70,6 +74,8 @@ https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
    - **Instant zero-install option:** Open `http://<host-ip>:9520` in Safari → Share → **Add to Home Screen** (includes fullscreen mirror + `Auto-KB`).
    - **Native SwiftUI app (`ios/`):** `Network.framework` UDP 9521 discovery + UDP 9522 fast trackpad + Wake-on-LAN, native `ScreenMirrorView` pinch-zoom & `Auto-KB`, Remotes, Files, and Power. Generate the Xcode project with `cd ios && xcodegen generate`.
 
+<!-- /coderabbit-ai-generated:v1 -->
+
 ## Build from source
 
 ### Publishing updates
@@ -78,7 +84,11 @@ Increment Android `versionCode` and Windows `BR_BUILD` together. Sign the final 
 
 ### Windows host
 
-Install Blood v0.0.23, Python 3 and Visual Studio Build Tools with the C++ desktop workload and Windows SDK. Put Blood on PATH or set `BLOOD` to the compiler executable.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:87ae77efe56fc2287365947caccacf8e4107ab7fac243b857bee0bd559348365 -->
+
+Install [Blood v0.0.25 for Windows x64](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 16+, lld-link, Python 3 and Visual Studio Build Tools with the C++ desktop workload and Windows SDK. Put Blood on PATH or set `BLOOD` to the compiler executable.
 
 ```cmd
 cd server
@@ -88,7 +98,7 @@ pc-remote-server.exe
 
 ### macOS, Linux and Raspberry Pi
 
-Use Blood v0.0.23 and a native C compiler, or use the Nix build below. The optional Pi installer changes device permissions and installs a user service for ARM64.
+Use Blood v0.0.25 with Clang 16+ on Linux (Pi 5 or newer for Raspberry Pi) or Xcode Command Line Tools on macOS. Verify the archive against the release SHA256SUMS.txt. Both build scripts require the exact compiler version on PATH or via BLOOD. The optional Pi installer changes device permissions and installs a user service for ARM64.
 
 ```bash
 cd server
@@ -102,14 +112,16 @@ chmod +x build-unix.sh packaging/install-pi.sh
 
 ### Nix host build
 
-Run these commands at the repository root with Nix flakes enabled. [blood-nix](https://github.com/grisetio/blood-nix/tree/40f6e6e652f96ac43daf1692b8e2359e31df7a5c) supplies the Blood compiler and builds the dependencies in `server/package.lock`. The flake packages the web client and icons alongside the host.
+The pinned Nix input predates Blood v0.0.25. Check `nix develop -c env BLOOD_TOOLCHAIN=local blood --version` for 0.0.25 before using this build. If it differs, use the native build above. [blood-nix](https://github.com/grisetio/blood-nix/tree/40f6e6e652f96ac43daf1692b8e2359e31df7a5c) supplies the Blood compiler and builds the dependencies in `server/package.lock`. The flake packages the web client and icons alongside the host.
 
 ```bash
 nix build
 ./result/bin/bloody-remote-server --no-tray
 ```
 
-For development, run `nix develop`, then `cd server` and `blood test`. The Linux x86-64 build was tested under WSL2. ARM64 Linux and Apple Silicon macOS were evaluated with Nix, but still need native testing. Desktop input and capture require access to the host session and appropriate device permissions.
+For development, run `nix develop`, then `cd server` and `blood test`. Before the v0.0.25 migration, the Linux x86-64 build was tested under WSL2. ARM64 Linux and Apple Silicon macOS were evaluated with Nix, but still need native testing. Desktop input and capture require access to the host session and appropriate device permissions.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### Blood and Rust hosts
 The Rust host builds the same native C and Objective-C backends and speaks the same client protocol. It builds independently of Blood.
