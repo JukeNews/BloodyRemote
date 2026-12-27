@@ -298,7 +298,7 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                     name: "Bloody Remote",
                     hostname: ffi::get_hostname(),
                     platform: ffi::get_platform_id(),
-                    version: "1.2.0-rust",
+                    version: "1.2.1-rust",
                     screen_width: ffi::screen_width(),
                     screen_height: ffi::screen_height(),
                     udp_port: 9522,
@@ -532,7 +532,7 @@ fn main() {
     let plat = ffi::get_platform_id();
     let lan_ip = ffi::get_lan_ip();
 
-    ffi::log_line(&format!("=== Bloody Remote Server v1.2.0-rust ({plat}) - {host} ==="));
+    ffi::log_line(&format!("=== Bloody Remote Server v1.2.1-rust ({plat}) - {host} ==="));
     ffi::log_line(&format!("HTTP/PWA:      http://{lan_ip}:{port} (listening on 0.0.0.0:{port})"));
     ffi::log_line("LAN Discovery: UDP 9521 | Fast Input: UDP 9522");
     ffi::log_line(&format!("Pairing PIN:   {pin}"));

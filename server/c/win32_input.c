@@ -563,7 +563,7 @@ static DWORD __stdcall discovery_thread(void* param) {
             append_str(reply, &p, sizeof(reply), host);
             append_str(reply, &p, sizeof(reply), "\",\"port\":");
             append_u32(reply, &p, sizeof(reply), (uint32_t)g_http_port);
-            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.2.0\",\"platform\":\"windows\"}");
+            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.2.1\",\"platform\":\"windows\"}");
             sendto(s, reply, (int)cstr_len(reply), 0, &from, fromlen);
         }
     }

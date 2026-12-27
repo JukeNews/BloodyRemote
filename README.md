@@ -8,7 +8,7 @@ Use your phone as a trackpad, keyboard, or live screen for a PC on your local ne
 
 It only took me 6 gorillion tokens and $9000.
 
-**[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-windows-x64-v1.2.0.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/SHA256SUMS.txt)
+**[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.1/bloody-remote-android-v1.2.1.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.1/bloody-remote-windows-x64-v1.2.1.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.1/SHA256SUMS.txt)
 
 ## Pair your phone
 
@@ -35,16 +35,16 @@ Both check GitHub automatically once a day while in use. Turn off automatic chec
 
 ## Downloads
 
-| v1.2.0 | What you get |
+| v1.2.1 | What you get |
 | --- | --- |
-| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-android-v1.2.0.apk) | Native client for Android 8+ (build 8). Debug-signed APK for sideloading. |
-| [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-windows-x64-v1.2.0.zip) | Both host options, web client and icons. Extract before launching. |
-| [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
-| [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.0.apk` or `sha256sum`. |
+| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.1/bloody-remote-android-v1.2.1.apk) | Native client for Android 8+ (build 9). Debug-signed APK for sideloading. |
+| [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.1/bloody-remote-windows-x64-v1.2.1.zip) | Both host options, web client and icons. Extract before launching. |
+| [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.1/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.1/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
+| [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.1/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.1.apk` or `sha256sum`. |
 
 https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
 
-*Launch trailer (`1280×720 @ 60 FPS`) — every frame, vector glyph, droplet, wet-floor reflection, and 48 kHz stereo sound effect is rendered 100% in pure Blood. ([Direct MP4 download](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.0/bloody-remote-trailer.mp4))*
+*Launch trailer (`1280×720 @ 60 FPS`) — every frame, vector glyph, droplet, wet-floor reflection, and 48 kHz stereo sound effect is rendered 100% in pure Blood. ([Direct MP4 download](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.1/bloody-remote-trailer.mp4))*
 
 ## Architecture
 
@@ -143,7 +143,7 @@ cargo build --release
 
 ### Android APK
 
-The [prebuilt APK](#downloads) installs directly. With ADB, use `adb install -r bloody-remote-android-v1.2.0.apk`.
+The [prebuilt APK](#downloads) installs directly. With ADB, use `adb install -r bloody-remote-android-v1.2.1.apk`.
 
 To build locally, use PowerShell 7, JDK 17 or later, Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` if needed.
 

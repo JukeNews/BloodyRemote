@@ -1,6 +1,6 @@
 [package]
 name = "bloody-remote-server"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2021"
 description = "Cross-platform drop-in Rust alternative server for Bloody Remote (100% wire-compatible with Blood server, Android, iOS, and Web PWA)"
 license-file = "../LICENSE"
