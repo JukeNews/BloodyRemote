@@ -25,7 +25,7 @@ $key = [Security.Cryptography.CngKey]::Open('JukeNews.BloodyRemote.Updates.2')
 $rsa = [Security.Cryptography.RSACng]::new($key)
 try {
     $modulus = [Convert]::ToHexString($rsa.ExportParameters($false).Modulus).ToLowerInvariant()
-    $android = Get-Content -LiteralPath "$root/android/src/com/pcremote/app/UpdateFeed.java" -Raw
+    $android = Get-Content -LiteralPath "$root/android/github/src/com/pcremote/app/UpdateFeed.java" -Raw
     if (!$header.Contains($modulus) -or !$android.Contains($modulus)) { throw 'Wrong release public key' }
     $line = "BloodyRemote/1 $build $version " + ($hashes -join ' ')
     $data = [Text.Encoding]::ASCII.GetBytes($line)

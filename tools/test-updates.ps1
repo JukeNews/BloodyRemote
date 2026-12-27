@@ -22,7 +22,7 @@ try {
         & $exe $mode
         if ($LASTEXITCODE) { throw "Test failed for $edition" }
     }
-    & javac --release 11 -d $scratch.FullName "$root/android/src/com/pcremote/app/UpdateFeed.java" "$PSScriptRoot/UpdateTest.java"
+    & javac --release 11 -d $scratch.FullName "$root/android/github/src/com/pcremote/app/UpdateFeed.java" "$PSScriptRoot/UpdateTest.java"
     if ($LASTEXITCODE) { throw 'Java compilation failed' }
     & java -cp $scratch.FullName com.pcremote.app.UpdateTest $build $mode
     if ($LASTEXITCODE) { throw 'APK check failed' }

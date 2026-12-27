@@ -155,6 +155,12 @@ adb install -r bloody-remote-debug.apk
 
 The script verifies the package version, signature and alignment. Local builds use a local debug key. A different signing certificate cannot update an installed APK in place. The manual GitHub Actions build uses a temporary key.
 
+### Android distribution builds
+
+The next Android build adds **Get Windows server** under **Connect** and **Settings → Connection**. Choose **Yes** to open the [latest release page](https://github.com/JukeNews/BloodyRemote/releases/latest), **Copy link** to send the address to your PC, or **No** to stay in the app. On Windows, extract the x64 ZIP and run one server.
+
+The GitHub package retains optional support and signed updates. The separate Google Play build uses Play for updates and omits both support cards. See [build and verification instructions](android/DISTRIBUTION.md).
+
 ### iOS Native App (Xcode on macOS)
 ```bash
 cd ios

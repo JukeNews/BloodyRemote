@@ -32,6 +32,22 @@ jobs:
           path: android/bloody-remote-debug.apk
           if-no-files-found: error
 
+      - name: Build and verify Google Play bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-36"
+          jar="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl --fail --location --retry 3 --output "$jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          # The PowerShell build verifies the pinned SHA-256 before launching bundletool.
+          pwsh -File android/build_apk.ps1 -Channel play -Bundletool "$jar"
+          python3 tools/test-android-channels.py android/bloody-remote-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bloody-remote-play-unsigned
+          path: android/build/bloody-remote-play-unsigned.aab
+          if-no-files-found: error
+
   ios:
     if: inputs.platform != 'android'
     runs-on: macos-latest

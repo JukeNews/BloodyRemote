@@ -16,7 +16,6 @@ import android.view.WindowInsetsController;
 import android.view.inputmethod.InputMethodManager;
 import android.graphics.Typeface;
 import android.hardware.ConsumerIrManager;
-import android.net.Uri;
 import android.nfc.NdefMessage;
 import android.nfc.NdefRecord;
 import android.nfc.NfcAdapter;
@@ -50,11 +49,8 @@ import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private AppUpdates updates;
+    private Distribution distribution;
     private static final int REQ_VOICE = 2001;
-    private static final String KOFI_URL = "https://ko-fi.com/juke";
-    private static final String GOFUNDME_URL = "https://gofund.me/267a0abd9";
-
     private final Handler ui = new Handler(Looper.getMainLooper());
     private NfcAdapter nfcAdapter;
     private String pendingNfcWriteAction = null;
@@ -126,7 +122,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        updates = new AppUpdates(this);
+        distribution = new Distribution(this);
         UiKit.applyTheme(this);
         Window w = getWindow();
         w.setStatusBarColor(UiKit.BG);
@@ -188,7 +184,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        updates.resume();
+        distribution.resume();
         if (nfcAdapter != null) {
             Intent i = new Intent(this, getClass()).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_MUTABLE);
@@ -198,7 +194,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        updates.pause();
+        distribution.pause();
         super.onPause();
         stopScreenStream();
         if (nfcAdapter != null) nfcAdapter.disableForegroundDispatch(this);
@@ -764,8 +760,17 @@ public class MainActivity extends Activity {
         }
     }
 
+    private Runnable removeMirrorBack;
+
     private void enterFullscreenMirror() {
         isFullscreen = true;
+        // Target 36 no longer delivers onBackPressed on Android 16.
+        if (Build.VERSION.SDK_INT >= 33 && removeMirrorBack == null) {
+            android.window.OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
+            android.window.OnBackInvokedCallback back = this::exitFullscreenMirror;
+            dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
+            removeMirrorBack = () -> dispatcher.unregisterOnBackInvokedCallback(back);
+        }
         mainChrome.setVisibility(View.GONE);
         fsOverlay.setVisibility(View.VISIBLE);
         fsScreenView.setPcSize(pcScreenW, pcScreenH);
@@ -780,6 +785,10 @@ public class MainActivity extends Activity {
     }
 
     private void exitFullscreenMirror() {
+        if (removeMirrorBack != null) {
+            removeMirrorBack.run();
+            removeMirrorBack = null;
+        }
         isFullscreen = false;
         toggleFsKeyboardBar(false);
         fsOverlay.setVisibility(View.GONE);
@@ -850,6 +859,8 @@ public class MainActivity extends Activity {
                 showPairPinDialog();
             })
         ));
+        connection.addView(UiKit.btn(this, getString(R.string.windows_server),
+            v -> ExternalPage.confirmWindowsServer(this)));
         wrap.addView(connection);
 
         LinearLayout tools = UiKit.card(this);
@@ -884,16 +895,7 @@ public class MainActivity extends Activity {
             UiKit.dangerBtn(this, getString(R.string.logoff), v -> PcApi.runActionAsync(this, "power:logoff"))
         ));
         wrap.addView(powerCard);
-        wrap.addView(updates.card());
-
-        wrap.addView(UiKit.sectionTitle(this, getString(R.string.support)));
-        // Non-intrusive, voluntary support elements
-        wrap.addView(UiKit.gofundmeSupportCard(this, v -> {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GOFUNDME_URL)));
-        }));
-        wrap.addView(UiKit.kofiSupportCard(this, v -> {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL)));
-        }));
+        distribution.addSettings(wrap);
 
         sv.addView(wrap);
         return sv;
@@ -972,6 +974,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             List<PcApi.DiscoveredPc> found = PcApi.discoverLan(900);
             ui.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 List<String> items = new ArrayList<>();
                 for (PcApi.DiscoveredPc p : found) items.add(p.name + "  (" + p.ip + ":" + p.port + ")");
                 items.add(getString(R.string.manual_ip));
@@ -989,6 +992,7 @@ public class MainActivity extends Activity {
                             showPairPinDialog();
                         }
                     })
+                    .setNeutralButton(R.string.windows_server, (d, which) -> ExternalPage.confirmWindowsServer(this))
                     .setNegativeButton(getString(R.string.close), null)
                     .show();
             });
