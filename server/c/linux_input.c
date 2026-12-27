@@ -384,9 +384,9 @@ int32_t pcr_key_unicode(uint16_t ch) {
     const char* tool = getenv("WAYLAND_DISPLAY") ? "wtype -s 0 -- -" : "xdotool type --clearmodifiers --file -";
     FILE* p = popen(tool, "w");
     if (!p) return 0;
-    fwrite(utf8, 1, (size_t)n, p);
-    pclose(p);
-    return 1;
+    size_t written = fwrite(utf8, 1, (size_t)n, p);
+    int status = pclose(p);
+    return written == (size_t)n && status == 0;
 }
 
 int32_t pcr_power_action(int32_t kind) {
@@ -572,8 +572,9 @@ int32_t pcr_clipboard_set(const uint8_t* utf8, size_t len) {
     const char* cmd = getenv("WAYLAND_DISPLAY") ? "wl-copy 2>/dev/null" : "xclip -i -selection clipboard 2>/dev/null || xsel -ib 2>/dev/null";
     FILE* p = popen(cmd, "w");
     if (!p) return 0;
-    if (len > 0) (void)fwrite(utf8, 1, len, p);
-    return pclose(p) == 0 ? 1 : 0;
+    size_t written = fwrite(utf8, 1, len, p);
+    int status = pclose(p);
+    return written == len && status == 0;
 }
 
 int32_t pcr_hostname(uint8_t* out_utf8, int32_t max_len) {

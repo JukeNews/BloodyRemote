@@ -55,7 +55,7 @@
   .kofi-pill { flex: 0 0 auto; background: var(--kofi); color: #fff; font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 999px; }
   .setting { display: flex; gap: 12px; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 600; }
   .setting select { color: var(--fg); background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-height: 44px; font: inherit; }
-  .setting select:focus-visible, button:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+  input[type=text]:focus-visible, .setting select:focus-visible, button:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
   .group-label { margin: 0 0 12px; color: var(--muted); font-size: 14px; font-weight: 600; }
   .row > *, .brand, nav button { min-width: 0; overflow-wrap: anywhere; }
   .row .btn { min-height: 44px; }
@@ -85,12 +85,12 @@
 <main>
   <section id="pair-view" class="card hidden">
     <h2 style="margin:0 0 6px;font-size:17px;">Pair with PC</h2>
-    <p style="color:var(--muted);font-size:13px;margin:0 0 12px;">Enter the 6-digit PIN from the Bloody Remote tray icon.</p>
+    <label for="pin-input" style="display:block;color:var(--muted);font-size:13px;margin:0 0 12px;">Enter the 6-digit PIN from the Bloody Remote tray icon.</label>
     <div class="row">
       <input id="pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" />
     </div>
     <button class="btn primary" onclick="doPair()">Connect</button>
-    <p id="pair-err" style="color:var(--danger);font-size:13px;margin:8px 0 0;"></p>
+    <p id="pair-err" role="alert" style="color:var(--danger);font-size:13px;margin:8px 0 0;"></p>
     <label class="setting"><span>Language</span>
         <select class="language"><option value="en">English</option><option value="es">Spanish</option></select>
       </label>
@@ -109,7 +109,7 @@
     </div>
     <div class="card">
       <div class="row">
-        <input id="text-input" type="text" placeholder="Type text to PC..." onkeydown="if(event.key==='Enter')sendText()" />
+        <input id="text-input" aria-label="Type text to PC..." type="text" placeholder="Type text to PC..." onkeydown="if(event.key==='Enter')sendText()" />
         <button class="btn primary sm" style="flex:0 0 78px;" onclick="sendText()">Send</button>
       </div>
       <div class="row">
@@ -169,7 +169,7 @@
     </div>
     <div id="fs-kb" class="hidden" style="position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));background:rgba(19,22,30,.96);border:1px solid rgba(225,29,72,.7);border-radius:14px;padding:8px;z-index:102;">
       <div class="row">
-        <input id="fs-kb-in" type="text" placeholder="Type to PC..." onkeydown="if(event.key==='Enter')sendFsText()" />
+        <input id="fs-kb-in" aria-label="Type to PC..." type="text" placeholder="Type to PC..." onkeydown="if(event.key==='Enter')sendFsText()" />
         <button class="btn primary sm" style="flex:0 0 72px;" onclick="sendFsText()">Send</button>
       </div>
       <div class="row">

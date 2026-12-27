@@ -1347,7 +1347,8 @@ public class MainActivity extends Activity {
             pendingNfcWriteAction = null;
             return;
         }
-        if (NfcAdapter.ACTION_NDEF_DISCOVERED.equals(act)) {
+        if (NfcAdapter.ACTION_NDEF_DISCOVERED.equals(act)
+                || (tag instanceof Tag && NfcAdapter.ACTION_TAG_DISCOVERED.equals(act))) {
             Parcelable[] rawMsgs = intent.getParcelableArrayExtra(NfcAdapter.EXTRA_NDEF_MESSAGES);
             if (rawMsgs != null && rawMsgs.length > 0 && rawMsgs[0] instanceof NdefMessage) {
                 NdefMessage msg = (NdefMessage) rawMsgs[0];
@@ -1364,15 +1365,25 @@ public class MainActivity extends Activity {
     }
 
     private void writeNfcTag(Tag tag, String action) {
-        try {
-            Ndef ndef = Ndef.get(tag);
-            if (ndef == null) { toast(getString(R.string.nfc_invalid)); return; }
-            ndef.connect();
-            NdefRecord rec = NdefRecord.createMime("application/vnd.pcremote.action", action.getBytes(StandardCharsets.UTF_8));
-            ndef.writeNdefMessage(new NdefMessage(new NdefRecord[]{ rec }));
-            ndef.close();
-            toast(getString(R.string.nfc_done, nfcLabel(action)));
-        } catch (Exception e) { toast(getString(R.string.nfc_failed)); }
+        new Thread(() -> {
+            String result;
+            try (Ndef ndef = Ndef.get(tag)) {
+                if (ndef == null) {
+                    result = getString(R.string.nfc_invalid);
+                } else {
+                    ndef.connect();
+                    NdefRecord rec = NdefRecord.createMime("application/vnd.pcremote.action", action.getBytes(StandardCharsets.UTF_8));
+                    ndef.writeNdefMessage(new NdefMessage(new NdefRecord[]{rec}));
+                    result = getString(R.string.nfc_done, nfcLabel(action));
+                }
+            } catch (Exception e) {
+                result = getString(R.string.nfc_failed);
+            }
+            final String message = result;
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) toast(message);
+            });
+        }, "nfc-write").start();
     }
 
     private void toast(String msg) { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); }

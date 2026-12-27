@@ -169,10 +169,49 @@ fn bearer_token(req: &Request) -> Option<String> {
     None
 }
 
-fn read_body(req: &mut Request) -> Option<String> {
+fn bounded_body(reader: impl std::io::Read, limit: u64) -> Option<String> {
+    use std::io::Read;
     let mut s = String::new();
-    req.as_reader().read_to_string(&mut s).ok()?;
-    Some(s)
+    reader.take(limit + 1).read_to_string(&mut s).ok()?;
+    (s.len() as u64 <= limit).then_some(s)
+}
+
+#[derive(Default)]
+struct PairFailures(Vec<(std::net::IpAddr, std::time::Instant)>);
+
+impl PairFailures {
+    fn blocked(&mut self, ip: std::net::IpAddr, now: std::time::Instant) -> bool {
+        self.0.retain(|(_, t)| now.saturating_duration_since(*t) < Duration::from_secs(60));
+        self.0.len() >= 1024 || self.0.iter().filter(|(peer, _)| *peer == ip).count() >= 5
+    }
+}
+
+static PAIR_FAILURES: Mutex<PairFailures> = Mutex::new(PairFailures(Vec::new()));
+
+#[cfg(test)]
+mod request_tests {
+    use super::*;
+
+    #[test]
+    fn body_limit_is_in_bytes() {
+        assert_eq!(bounded_body("é".as_bytes(), 2).as_deref(), Some("é"));
+        assert!(bounded_body("é".as_bytes(), 1).is_none());
+        assert!(bounded_body(&[255u8][..], 1).is_none());
+    }
+
+    #[test]
+    fn failures_expire_and_are_scoped_to_peer() {
+        let mut failures = PairFailures::default();
+        let now = std::time::Instant::now();
+        let ip = "192.0.2.1".parse().unwrap();
+        for _ in 0..5 {
+            assert!(!failures.blocked(ip, now));
+            failures.0.push((ip, now));
+        }
+        assert!(failures.blocked(ip, now));
+        assert!(!failures.blocked("192.0.2.2".parse().unwrap(), now));
+        assert!(!failures.blocked(ip, now + Duration::from_secs(60)));
+    }
 }
 
 fn asset_path(rel: &str) -> PathBuf {
@@ -270,8 +309,8 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
             )
         }
         (Method::Post, "/api/pair") => {
-            let Some(raw) = read_body(&mut req) else {
-                let _ = req.respond(json_err(400, "invalid utf8"));
+            let Some(raw) = bounded_body(req.as_reader(), 4096) else {
+                let _ = req.respond(json_err(400, "invalid or oversized body"));
                 return;
             };
             let Ok(parsed) = serde_json::from_str::<PairReq>(&raw) else {
@@ -283,6 +322,17 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                 .map(|d| d.as_nanos() as u64)
                 .unwrap_or(0);
             let mut st = auth.lock().unwrap();
+            let Some(ip) = req.remote_addr().map(|addr| addr.ip()) else {
+                drop(st);
+                let _ = req.respond(json_err(400, "missing peer"));
+                return;
+            };
+            let now = std::time::Instant::now();
+            if PAIR_FAILURES.lock().unwrap().blocked(ip, now) {
+                drop(st);
+                let _ = req.respond(json_err(429, "try again later"));
+                return;
+            }
             match st.pair(&parsed.pin, &parsed.device, salt) {
                 Some(tok) => {
                     let active = st.active_count(ACTIVE_WINDOW);
@@ -304,6 +354,7 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                     )
                 }
                 None => {
+                    PAIR_FAILURES.lock().unwrap().0.push((ip, now));
                     drop(st);
                     ffi::log_line(&format!("Rejected invalid PIN attempt from device: {}", parsed.device));
                     json_err(401, "invalid pin")
@@ -375,8 +426,8 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                         let _ = req.respond(json_err(503, "server paused"));
                         return;
                     }
-                    let Some(raw) = read_body(&mut req) else {
-                        let _ = req.respond(json_err(400, "invalid utf8"));
+                    let Some(raw) = bounded_body(req.as_reader(), 1024 * 1024) else {
+                        let _ = req.respond(json_err(400, "invalid or oversized body"));
                         return;
                     };
                     match other {

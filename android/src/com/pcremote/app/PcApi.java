@@ -164,6 +164,8 @@ public final class PcApi {
                         }
                         if (!exists) found.add(new DiscoveredPc(name, ip, port));
                     }
+                } catch (org.json.JSONException invalidPacket) {
+                    continue;
                 } catch (Exception timeout) {
                     break;
                 }
@@ -225,20 +227,23 @@ public final class PcApi {
 
     static JSONObject requestJson(Host host, String method, String path, String body) throws Exception {
         HttpURLConnection conn = host.open(path);
-        conn.setRequestMethod(method);
-        if (body != null) {
-            conn.setDoOutput(true);
-            conn.setRequestProperty("Content-Type", "application/json");
-            byte[] out = body.getBytes(StandardCharsets.UTF_8);
-            try (OutputStream os = conn.getOutputStream()) { os.write(out); }
+        try {
+            conn.setRequestMethod(method);
+            if (body != null) {
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json");
+                byte[] out = body.getBytes(StandardCharsets.UTF_8);
+                try (OutputStream os = conn.getOutputStream()) { os.write(out); }
+            }
+            int code = conn.getResponseCode();
+            InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            String resp = readAll(is);
+            JSONObject obj = resp.isEmpty() ? new JSONObject() : new JSONObject(resp);
+            obj.put("_http_status", code);
+            return obj;
+        } finally {
+            conn.disconnect();
         }
-        int code = conn.getResponseCode();
-        InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
-        String resp = readAll(is);
-        conn.disconnect();
-        JSONObject obj = resp.isEmpty() ? new JSONObject() : new JSONObject(resp);
-        obj.put("_http_status", code);
-        return obj;
     }
 
     public static Bitmap fetchScreenFrame(Context ctx) throws Exception {
