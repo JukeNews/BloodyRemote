@@ -107,7 +107,7 @@ chmod +x build-unix.sh packaging/install-pi.sh
 # Optional on Raspberry Pi / Linux for non-root /dev/uinput + systemd service:
 # ./packaging/install-pi.sh
 # Run headless (e.g. Raspberry Pi):
-./bloody-remote-linux-aarch64 --no-tray
+./bloody-remote-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m) --no-tray
 ```
 
 ### Nix host build
