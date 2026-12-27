@@ -1,6 +1,6 @@
 # Bloody Remote for Android
 
-Build 10 is a candidate based on v1.2.1 build 9. The published update record stays on build 9 until the new APK and both Windows hosts are signed and checked. MITNC-1.0 applies to both Android packages.
+Version 1.2.2 is build 10. Publish the signed update record only after verifying the new APK and both Windows hosts. MITNC-1.0 applies to both Android packages.
 
 | Channel | Package | Target | Updates | Support |
 |---|---|---|---|---|

@@ -294,7 +294,7 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
                 name: "Bloody Remote",
                 hostname: get_hostname(),
                 platform: get_platform_id(),
-                version: "1.2.1",
+                version: "1.2.2",
                 screen_width: Win32Input.screen_width(),
                 screen_height: Win32Input.screen_height(),
                 udp_port: 9522u16,
@@ -451,7 +451,7 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
             let plat = get_platform_id()
             let lan_ip = get_lan_ip()
 
-            let _ = log_line("=== Bloody Remote Server v1.2.1 (${plat}) - ${host} ===")
+            let _ = log_line("=== Bloody Remote Server v1.2.2 (${plat}) - ${host} ===")
             if usb_only {
                 let _ = log_line("USB only: http://127.0.0.1:${port} (LAN services disabled)")
             } else {

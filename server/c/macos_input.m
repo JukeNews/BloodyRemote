@@ -318,7 +318,7 @@ static void* discovery_thread(void* arg) {
         if (r >= 16 && strncmp(buf, "PCREMOTE_DISCOVER", 17) == 0) {
             char reply[320];
             int n = snprintf(reply, sizeof(reply),
-                "{\"service\":\"pc-remote\",\"name\":\"%s\",\"port\":%u,\"udp_port\":9522,\"version\":\"1.2.1\",\"platform\":\"macos\"}",
+                "{\"service\":\"pc-remote\",\"name\":\"%s\",\"port\":%u,\"udp_port\":9522,\"version\":\"1.2.2\",\"platform\":\"macos\"}",
                 host, (unsigned)g_http_port);
             if (n > 0) sendto(s, reply, (size_t)n, 0, (struct sockaddr*)&from, flen);
         }
