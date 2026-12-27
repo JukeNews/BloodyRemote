@@ -168,6 +168,10 @@ open BloodyRemote.xcodeproj
 - The HTTP host checks SHA-256 token hashes. The UDP input service registers active tokens separately. The Android app clears its pairing when you change host or port.
 - The host logs the pairing PIN. Keep host logs private. Pair only devices you trust, since a paired device can see your screen and control the PC.
 
+## USB-only testing on Android
+
+Launch the Windows server with `--usb-only --port 19529` to bind HTTP to loopback and disable LAN discovery and UDP input. Then run `adb -d reverse tcp:19529 tcp:19529` for the authorized USB device. Open `http://127.0.0.1:19529` on that phone and pair normally. Remove the mapping with `adb -d reverse --remove tcp:19529` when done. This mode does not isolate other local PC processes.
+
 ## Support
 
 - **[GoFundMe](https://gofund.me/267a0abd9)** — help me pay for my medical bills (optional and never required).
