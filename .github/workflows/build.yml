@@ -36,7 +36,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "platforms;android-36"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
+          fi
           jar="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
           curl --fail --location --retry 3 --output "$jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
           # The PowerShell build verifies the pinned SHA-256 before launching bundletool.
