@@ -34,6 +34,8 @@ def verify(path, play):
         resources = archive.read("base/resources.pb" if bundle else "resources.arsc")
         shortcuts = archive.read(prefix + "res/xml/shortcuts.xml")
     check(dex, PAGE)
+    check(dex, "android/play/PRIVACY.md", play)
+    check(resources, "privacy_policy", play)
     check(dex, "ExternalPage;")
     for marker in GITHUB_ONLY:
         check(dex, marker, not play)

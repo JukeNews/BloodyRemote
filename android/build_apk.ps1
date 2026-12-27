@@ -67,10 +67,9 @@ try {
         }
         $actions.Save($shortcuts)
         $link += @('--rename-manifest-package', $package, '--proto-format')
-    } else {
-        Invoke-BuildTool "$bt/aapt2$exe" @('compile','--dir',"$root/github/res",'-o',"$build/github.zip")
-        $link += "$build/github.zip"
     }
+    Invoke-BuildTool "$bt/aapt2$exe" @('compile','--dir',"$root/$Channel/res",'-o',"$build/channel.zip")
+    $link += "$build/channel.zip"
     New-Item -ItemType Directory "$build/assets" | Out-Null
     Copy-Item -LiteralPath "$root/../LICENSE" -Destination "$build/assets/LICENSE"
     Invoke-BuildTool "$bt/aapt2$exe" @('compile','--dir',$resources,'-o',"$build/res.zip")
