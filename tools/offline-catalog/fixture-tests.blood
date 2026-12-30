@@ -1,0 +1,192 @@
+namespace pc_remote.testui
+
+test "pure menu view metadata" {
+    let menus = pc_remote.builtin_remotes()
+    assert menus.len() == 12u64
+    assert menus[0u64].id == "basic_input"
+    assert menus[0u64].name == "Touchpad & Keyboard"
+    assert menus[0u64].kind == "touchpad"
+    assert menus[0u64].category == "input"
+    assert menus[0u64].rows.len() == 2u64
+    assert menus[0u64].rows[0u64].buttons.len() == 3u64
+    assert menus[0u64].rows[0u64].buttons[0u64].label == "Left"
+    assert menus[0u64].rows[0u64].buttons[1u64].label == "Middle"
+    assert menus[0u64].rows[0u64].buttons[2u64].label == "Right"
+    assert menus[0u64].rows[1u64].buttons.len() == 4u64
+    assert menus[0u64].rows[1u64].buttons[0u64].label == "Esc"
+    assert menus[0u64].rows[1u64].buttons[1u64].label == "Tab"
+    assert menus[0u64].rows[1u64].buttons[2u64].label == "Win"
+    assert menus[0u64].rows[1u64].buttons[3u64].label == "Enter"
+    assert menus[1u64].id == "media"
+    assert menus[1u64].name == "Media & Volume"
+    assert menus[1u64].kind == "grid"
+    assert menus[1u64].category == "media"
+    assert menus[1u64].rows.len() == 3u64
+    assert menus[1u64].rows[0u64].buttons.len() == 3u64
+    assert menus[1u64].rows[0u64].buttons[0u64].label == "Vol -"
+    assert menus[1u64].rows[0u64].buttons[1u64].label == "Mute"
+    assert menus[1u64].rows[0u64].buttons[2u64].label == "Vol +"
+    assert menus[1u64].rows[1u64].buttons.len() == 3u64
+    assert menus[1u64].rows[1u64].buttons[0u64].label == "Prev"
+    assert menus[1u64].rows[1u64].buttons[1u64].label == "Play / Pause"
+    assert menus[1u64].rows[1u64].buttons[2u64].label == "Next"
+    assert menus[1u64].rows[2u64].buttons.len() == 3u64
+    assert menus[1u64].rows[2u64].buttons[0u64].label == "Stop"
+    assert menus[1u64].rows[2u64].buttons[1u64].label == "Space"
+    assert menus[1u64].rows[2u64].buttons[2u64].label == "Fullscreen"
+    assert menus[2u64].id == "youtube"
+    assert menus[2u64].name == "YouTube & Video"
+    assert menus[2u64].kind == "grid"
+    assert menus[2u64].category == "media"
+    assert menus[2u64].rows.len() == 4u64
+    assert menus[2u64].rows[0u64].buttons.len() == 3u64
+    assert menus[2u64].rows[0u64].buttons[0u64].label == "-10s"
+    assert menus[2u64].rows[0u64].buttons[1u64].label == "Play / Pause"
+    assert menus[2u64].rows[0u64].buttons[2u64].label == "+10s"
+    assert menus[2u64].rows[1u64].buttons.len() == 3u64
+    assert menus[2u64].rows[1u64].buttons[0u64].label == "-5s"
+    assert menus[2u64].rows[1u64].buttons[1u64].label == "Mute"
+    assert menus[2u64].rows[1u64].buttons[2u64].label == "+5s"
+    assert menus[2u64].rows[2u64].buttons.len() == 3u64
+    assert menus[2u64].rows[2u64].buttons[0u64].label == "Captions"
+    assert menus[2u64].rows[2u64].buttons[1u64].label == "Theater"
+    assert menus[2u64].rows[2u64].buttons[2u64].label == "Fullscreen"
+    assert menus[2u64].rows[3u64].buttons.len() == 3u64
+    assert menus[2u64].rows[3u64].buttons[0u64].label == "Prev"
+    assert menus[2u64].rows[3u64].buttons[1u64].label == "Mini"
+    assert menus[2u64].rows[3u64].buttons[2u64].label == "Next"
+    assert menus[3u64].id == "spotify"
+    assert menus[3u64].name == "Spotify & Music"
+    assert menus[3u64].kind == "grid"
+    assert menus[3u64].category == "media"
+    assert menus[3u64].rows.len() == 3u64
+    assert menus[3u64].rows[0u64].buttons.len() == 3u64
+    assert menus[3u64].rows[0u64].buttons[0u64].label == "Vol -"
+    assert menus[3u64].rows[0u64].buttons[1u64].label == "Mute"
+    assert menus[3u64].rows[0u64].buttons[2u64].label == "Vol +"
+    assert menus[3u64].rows[1u64].buttons.len() == 3u64
+    assert menus[3u64].rows[1u64].buttons[0u64].label == "Prev"
+    assert menus[3u64].rows[1u64].buttons[1u64].label == "Play / Pause"
+    assert menus[3u64].rows[1u64].buttons[2u64].label == "Next"
+    assert menus[3u64].rows[2u64].buttons.len() == 3u64
+    assert menus[3u64].rows[2u64].buttons[0u64].label == "Shuffle"
+    assert menus[3u64].rows[2u64].buttons[1u64].label == "Repeat"
+    assert menus[3u64].rows[2u64].buttons[2u64].label == "Search"
+    assert menus[4u64].id == "power"
+    assert menus[4u64].name == "Power & System"
+    assert menus[4u64].kind == "grid"
+    assert menus[4u64].category == "system"
+    assert menus[4u64].rows.len() == 3u64
+    assert menus[4u64].rows[0u64].buttons.len() == 2u64
+    assert menus[4u64].rows[0u64].buttons[0u64].label == "Lock PC"
+    assert menus[4u64].rows[0u64].buttons[1u64].label == "Monitor Off"
+    assert menus[4u64].rows[1u64].buttons.len() == 2u64
+    assert menus[4u64].rows[1u64].buttons[0u64].label == "Sleep"
+    assert menus[4u64].rows[1u64].buttons[1u64].label == "Hibernate"
+    assert menus[4u64].rows[2u64].buttons.len() == 1u64
+    assert menus[4u64].rows[2u64].buttons[0u64].label == "Log Off"
+    assert menus[5u64].id == "file_manager"
+    assert menus[5u64].name == "File Manager"
+    assert menus[5u64].kind == "files"
+    assert menus[5u64].category == "utility"
+    assert menus[5u64].rows.len() == 0u64
+    assert menus[6u64].id == "screen_mirror"
+    assert menus[6u64].name == "Screen Mirror"
+    assert menus[6u64].kind == "screen"
+    assert menus[6u64].category == "utility"
+    assert menus[6u64].rows.len() == 0u64
+    assert menus[7u64].id == "browser"
+    assert menus[7u64].name == "Browser"
+    assert menus[7u64].kind == "grid"
+    assert menus[7u64].category == "apps"
+    assert menus[7u64].rows.len() == 4u64
+    assert menus[7u64].rows[0u64].buttons.len() == 3u64
+    assert menus[7u64].rows[0u64].buttons[0u64].label == "Back"
+    assert menus[7u64].rows[0u64].buttons[1u64].label == "Reload"
+    assert menus[7u64].rows[0u64].buttons[2u64].label == "Forward"
+    assert menus[7u64].rows[1u64].buttons.len() == 3u64
+    assert menus[7u64].rows[1u64].buttons[0u64].label == "New Tab"
+    assert menus[7u64].rows[1u64].buttons[1u64].label == "Close Tab"
+    assert menus[7u64].rows[1u64].buttons[2u64].label == "Reopen"
+    assert menus[7u64].rows[2u64].buttons.len() == 3u64
+    assert menus[7u64].rows[2u64].buttons[0u64].label == "Prev Tab"
+    assert menus[7u64].rows[2u64].buttons[1u64].label == "Address Bar"
+    assert menus[7u64].rows[2u64].buttons[2u64].label == "Next Tab"
+    assert menus[7u64].rows[3u64].buttons.len() == 3u64
+    assert menus[7u64].rows[3u64].buttons[0u64].label == "Zoom -"
+    assert menus[7u64].rows[3u64].buttons[1u64].label == "100%"
+    assert menus[7u64].rows[3u64].buttons[2u64].label == "Zoom +"
+    assert menus[8u64].id == "presentation"
+    assert menus[8u64].name == "Presentation"
+    assert menus[8u64].kind == "grid"
+    assert menus[8u64].category == "productivity"
+    assert menus[8u64].rows.len() == 3u64
+    assert menus[8u64].rows[0u64].buttons.len() == 3u64
+    assert menus[8u64].rows[0u64].buttons[0u64].label == "Start (F5)"
+    assert menus[8u64].rows[0u64].buttons[1u64].label == "Black Screen"
+    assert menus[8u64].rows[0u64].buttons[2u64].label == "End (Esc)"
+    assert menus[8u64].rows[1u64].buttons.len() == 2u64
+    assert menus[8u64].rows[1u64].buttons[0u64].label == "Prev Slide"
+    assert menus[8u64].rows[1u64].buttons[1u64].label == "Next Slide"
+    assert menus[8u64].rows[2u64].buttons.len() == 2u64
+    assert menus[8u64].rows[2u64].buttons[0u64].label == "First"
+    assert menus[8u64].rows[2u64].buttons[1u64].label == "Last"
+    assert menus[9u64].id == "macros"
+    assert menus[9u64].name == "Shortcuts & Macros"
+    assert menus[9u64].kind == "grid"
+    assert menus[9u64].category == "system"
+    assert menus[9u64].rows.len() == 4u64
+    assert menus[9u64].rows[0u64].buttons.len() == 3u64
+    assert menus[9u64].rows[0u64].buttons[0u64].label == "Copy"
+    assert menus[9u64].rows[0u64].buttons[1u64].label == "Cut"
+    assert menus[9u64].rows[0u64].buttons[2u64].label == "Paste"
+    assert menus[9u64].rows[1u64].buttons.len() == 3u64
+    assert menus[9u64].rows[1u64].buttons[0u64].label == "Undo"
+    assert menus[9u64].rows[1u64].buttons[1u64].label == "Redo"
+    assert menus[9u64].rows[1u64].buttons[2u64].label == "Select All"
+    assert menus[9u64].rows[2u64].buttons.len() == 3u64
+    assert menus[9u64].rows[2u64].buttons[0u64].label == "Desktop"
+    assert menus[9u64].rows[2u64].buttons[1u64].label == "Switch App"
+    assert menus[9u64].rows[2u64].buttons[2u64].label == "Task View"
+    assert menus[9u64].rows[3u64].buttons.len() == 3u64
+    assert menus[9u64].rows[3u64].buttons[0u64].label == "Snip"
+    assert menus[9u64].rows[3u64].buttons[1u64].label == "Task Mgr"
+    assert menus[9u64].rows[3u64].buttons[2u64].label == "Close Win"
+    assert menus[10u64].id == "numpad"
+    assert menus[10u64].name == "Numpad"
+    assert menus[10u64].kind == "grid"
+    assert menus[10u64].category == "input"
+    assert menus[10u64].rows.len() == 4u64
+    assert menus[10u64].rows[0u64].buttons.len() == 4u64
+    assert menus[10u64].rows[0u64].buttons[0u64].label == "7"
+    assert menus[10u64].rows[0u64].buttons[1u64].label == "8"
+    assert menus[10u64].rows[0u64].buttons[2u64].label == "9"
+    assert menus[10u64].rows[0u64].buttons[3u64].label == "⌫"
+    assert menus[10u64].rows[1u64].buttons.len() == 4u64
+    assert menus[10u64].rows[1u64].buttons[0u64].label == "4"
+    assert menus[10u64].rows[1u64].buttons[1u64].label == "5"
+    assert menus[10u64].rows[1u64].buttons[2u64].label == "6"
+    assert menus[10u64].rows[1u64].buttons[3u64].label == "-"
+    assert menus[10u64].rows[2u64].buttons.len() == 4u64
+    assert menus[10u64].rows[2u64].buttons[0u64].label == "1"
+    assert menus[10u64].rows[2u64].buttons[1u64].label == "2"
+    assert menus[10u64].rows[2u64].buttons[2u64].label == "3"
+    assert menus[10u64].rows[2u64].buttons[3u64].label == "+"
+    assert menus[10u64].rows[3u64].buttons.len() == 3u64
+    assert menus[10u64].rows[3u64].buttons[0u64].label == "0"
+    assert menus[10u64].rows[3u64].buttons[1u64].label == "Tab"
+    assert menus[10u64].rows[3u64].buttons[2u64].label == "Enter"
+    assert menus[11u64].id == "launcher"
+    assert menus[11u64].name == "App Launcher"
+    assert menus[11u64].kind == "grid"
+    assert menus[11u64].category == "apps"
+    assert menus[11u64].rows.len() == 2u64
+    assert menus[11u64].rows[0u64].buttons.len() == 3u64
+    assert menus[11u64].rows[0u64].buttons[0u64].label == "Explorer"
+    assert menus[11u64].rows[0u64].buttons[1u64].label == "Notepad"
+    assert menus[11u64].rows[0u64].buttons[2u64].label == "Calculator"
+    assert menus[11u64].rows[1u64].buttons.len() == 3u64
+    assert menus[11u64].rows[1u64].buttons[0u64].label == "Terminal"
+    assert menus[11u64].rows[1u64].buttons[1u64].label == "Task Manager"
+    assert menus[11u64].rows[1u64].buttons[2u64].label == "Settings"
+}
