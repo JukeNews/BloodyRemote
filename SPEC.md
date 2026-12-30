@@ -6,7 +6,7 @@ A self-hosted, low-latency PC remote control suite consisting of:
 
 <!-- coderabbit-ai-generated-section:v1:6508782ac8e3b065d392e16ddb7c990b0f2f40a68b223006ac71b229e4e0950c -->
 
-1. **PC Server (`server/`)**: Native Windows **Blood** (`v0.0.25`) daemon + desktop/tray app using Blood's `http` (HTTP + WebSockets), `image` (screen capture encoding), `lua` (optional extensible remote scripts), and Win32 C FFI (`extern service` -> `user32.dll` / `kernel32.dll` / `gdi32.dll`), plus an embedded Web Manager/PWA.
+1. **PC Server (`server/`)**: Native Windows **Blood** (`v0.0.26`) daemon + desktop/tray app using Blood's `http` (HTTP + WebSockets), `image` (screen capture encoding), `lua` (optional extensible remote scripts), and Win32 C FFI (`extern service` -> `user32.dll` / `kernel32.dll` / `gdi32.dll`), plus an embedded Web Manager/PWA.
 2. **Android Client (`android/`)**: Native Kotlin + Jetpack Compose app with LAN auto-discovery, full remote suite, screen mirroring, IR, NFC, voice commands, widgets, and quick actions.
 
 <!-- /coderabbit-ai-generated:v1 -->

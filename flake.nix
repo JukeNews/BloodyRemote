@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     blood-nix = {
-      url = "github:grisetio/blood-nix/40f6e6e652f96ac43daf1692b8e2359e31df7a5c";
+      url = "github:grisetio/blood-nix/b4b672b9362f8decec30203eb5aaf5cc40149a58";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -19,7 +19,7 @@
       helpers = with pkgs; [grim wl-clipboard wtype xclip];
       server = blood-nix.lib.${system}.buildBloodPackage {
         pname = "bloody-remote-server";
-        version = "1.2.0";
+        version = "1.2.2";
         src = ./server;
         entry = "pc_remote.main";
         doLint = true;
