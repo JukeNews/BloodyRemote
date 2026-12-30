@@ -52,7 +52,7 @@ https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
 
 <!-- coderabbit-ai-generated-section:v1:e479c1ce9801ab7336abdb94b9e36f68563c6918e4717d1251ac54ea65e33f90 -->
 
-1. **Cross-Platform Host Server (`server/`)** — Written in native **Blood (`v0.0.26`)** with thin per-OS C/Obj-C FFI shims:
+1. **Cross-Platform Host Server (`server/`)** — Written in native **Blood (`v0.0.28`)** with thin per-OS C/Obj-C FFI shims:
    - **Windows (`c/win32_input.c`, `c/win32_tray.c`, `c/win32_update.c`)**: `SendInput`, GDI desktop capture, `GetCursorInfo` I-beam detection, native `Shell_NotifyIconW` system tray (headless `-Wl,/SUBSYSTEM:WINDOWS`), `%LOCALAPPDATA%\PC Remote\server.log`.
    - **macOS (`c/macos_input.m`, `c/macos_tray.m`)**: `CoreGraphics` `CGEvent` + `CGDisplayCreateImage`, `NSCursor` I-beam detection, `NSPasteboard`, native `NSStatusBar` menu bar tray, `~/Library/Logs/BloodyRemote/server.log`.
    - **Linux & Raspberry Pi (`c/linux_input.c`, `c/linux_tray.c`)**: Zero compile-time X11/GTK dev deps! Uses `/dev/uinput` (works on **Wayland / Pi OS Bookworm `labwc`** and X11) with `dlopen` X11/XTest fallback, X11 `XGetImage` + Wayland `grim` screen capture, `dlopen` Ayatana AppIndicator tray, and `--no-tray` headless/`systemd` mode.
@@ -88,7 +88,7 @@ Increment Android `versionCode` and Windows `BR_BUILD` together. Sign the final 
 
 <!-- coderabbit-ai-generated-section:v1:87ae77efe56fc2287365947caccacf8e4107ab7fac243b857bee0bd559348365 -->
 
-Install [Blood v0.0.26 for Windows x64](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Clang 16+, lld-link, Python 3 and Visual Studio Build Tools with the C++ desktop workload and Windows SDK. Put Blood on PATH or set `BLOOD` to the compiler executable.
+Install [Blood v0.0.28 for Windows x64](https://github.com/anomalyco/blood/releases/tag/v0.0.28), Clang 16+, lld-link, Python 3 and Visual Studio Build Tools with the C++ desktop workload and Windows SDK. Put Blood on PATH or set `BLOOD` to the compiler executable.
 
 ```cmd
 cd server
@@ -98,7 +98,7 @@ pc-remote-server.exe
 
 ### macOS, Linux and Raspberry Pi
 
-Use Blood v0.0.26 with Clang 16+ on Linux (Pi 5 or newer for Raspberry Pi) or Xcode Command Line Tools on macOS. Verify the archive against the release SHA256SUMS.txt. Both build scripts require the exact compiler version on PATH or via BLOOD. The optional Pi installer changes device permissions and installs a user service for ARM64.
+Use Blood v0.0.28 with Clang 16+ on Linux (Pi 5 or newer for Raspberry Pi) or Xcode Command Line Tools on macOS. Verify the archive against the release SHA256SUMS.txt. Both build scripts require the exact compiler version on PATH or via BLOOD. The optional Pi installer changes device permissions and installs a user service for ARM64.
 
 ```bash
 cd server
@@ -112,7 +112,7 @@ chmod +x build-unix.sh packaging/install-pi.sh
 
 ### Nix host build
 
-[blood-nix](https://github.com/grisetio/blood-nix/tree/b4b672b9362f8decec30203eb5aaf5cc40149a58) supplies the Blood compiler and builds the dependencies in `server/package.lock`. The flake packages the web client and icons alongside the host.
+[blood-nix](https://github.com/grisetio/blood-nix/tree/3cc99310b739208e63d6e4b38e6e0be368af7a5d) supplies the Blood compiler and builds the dependencies in `server/package.lock`. The flake packages the web client and icons alongside the host.
 
 ```bash
 nix build
