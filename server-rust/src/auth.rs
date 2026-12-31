@@ -1,8 +1,19 @@
+use rand::rngs::OsRng;
+use rand::RngCore;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 pub const ACTIVE_WINDOW: Duration = Duration::from_secs(60);
+const MAX_PAIRED_TOKENS: usize = 64;
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = a.len() ^ b.len();
+    for i in 0..a.len().min(b.len()) {
+        diff |= (a[i] ^ b[i]) as usize;
+    }
+    diff == 0
+}
 
 pub struct AuthState {
     pub pin: String,
@@ -40,14 +51,26 @@ impl AuthState {
         }
     }
 
-    pub fn pair(&mut self, pin: &str, device: &str, salt: u64) -> Option<String> {
-        if pin != self.pin {
+    pub fn pair(&mut self, pin: &str, _device: &str, _salt: u64) -> Option<String> {
+        if !constant_time_eq(pin.as_bytes(), self.pin.as_bytes()) {
             return None;
         }
-        let seq = self.next_seq;
+        if self.tokens.len() >= MAX_PAIRED_TOKENS {
+            // Evict least-recently-seen token to prevent unbounded growth.
+            if let Some(oldest) = self
+                .seen
+                .iter()
+                .min_by_key(|(_, &t)| t)
+                .map(|(k, _)| k.clone())
+            {
+                self.seen.remove(&oldest);
+                self.tokens.remove(&oldest);
+            }
+        }
         self.next_seq += 1;
-        let seed = format!("pcr:{device}:{seq}:{salt}");
-        let raw_token = hash_token(&seed);
+        let mut raw_bytes = [0u8; 32];
+        OsRng.fill_bytes(&mut raw_bytes);
+        let raw_token = hex_of_bytes(&raw_bytes);
         let hashed = hash_token(&raw_token);
         self.seen.insert(hashed.clone(), Instant::now());
         self.tokens.insert(hashed);

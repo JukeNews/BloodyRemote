@@ -299,6 +299,8 @@ int32_t pcr_mouse_button(int32_t button, int32_t action) {
 
 int32_t pcr_mouse_scroll(int32_t dx, int32_t dy) {
     if (g_pcr_paused) return 0;
+    if (dx > 100) dx = 100; else if (dx < -100) dx = -100;
+    if (dy > 100) dy = 100; else if (dy < -100) dy = -100;
     pthread_mutex_lock(&g_uinput_mu);
     if (ensure_uinput()) {
         if (dy) uinput_emit(EV_REL, REL_WHEEL, dy);

@@ -24,6 +24,41 @@ pub struct OpenFileReq {
     pub path: String,
 }
 
+const BLOCKED_OPEN_EXTS: &[&str] = &[
+    "exe", "bat", "cmd", "com", "msi", "msp", "ps1", "psm1", "vbs", "vbe",
+    "js", "jse", "wsf", "wsh", "scr", "hta", "cpl", "pif", "reg", "lnk",
+    "sh", "bash", "zsh", "csh", "desktop", "command", "app",
+];
+
+/// Rejects UNC/network paths, URI schemes, and executable/script files.
+pub fn is_safe_open_path(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > 1024 || trimmed.contains('\0') {
+        return false;
+    }
+    // Reject UNC / SMB / network paths (\\server\share or //server/share)
+    if trimmed.starts_with("\\\\") || trimmed.starts_with("//") {
+        return false;
+    }
+    // Reject URI schemes (anything with ':' except a single Windows drive prefix like "C:\")
+    if let Some(colon) = trimmed.find(':') {
+        let bytes = trimmed.as_bytes();
+        let is_win_drive = colon == 1
+            && bytes[0].is_ascii_alphabetic()
+            && bytes.get(2).is_some_and(|&c| c == b'\\' || c == b'/');
+        if !is_win_drive {
+            return false;
+        }
+    }
+    let p = Path::new(trimmed);
+    if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+        if BLOCKED_OPEN_EXTS.contains(&ext.to_ascii_lowercase().as_str()) {
+            return false;
+        }
+    }
+    p.is_file()
+}
+
 pub fn list_drives() -> Vec<FileEntry> {
     let plat = ffi::get_platform_id();
     let mut out = Vec::new();

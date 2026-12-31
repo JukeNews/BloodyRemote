@@ -9,12 +9,101 @@ use rand::Rng;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
 const DEFAULT_PORT: u16 = 9520;
+const MAX_CONCURRENT_REQUESTS: usize = 32;
+const MAX_INPUT_TEXT_BYTES: usize = 4096;
+
+static ACTIVE_REQUESTS: AtomicUsize = AtomicUsize::new(0);
+
+struct RequestSlot;
+impl RequestSlot {
+    fn try_acquire() -> Option<Self> {
+        let mut cur = ACTIVE_REQUESTS.load(Ordering::Relaxed);
+        loop {
+            if cur >= MAX_CONCURRENT_REQUESTS {
+                return None;
+            }
+            match ACTIVE_REQUESTS.compare_exchange_weak(
+                cur,
+                cur + 1,
+                Ordering::AcqRel,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => return Some(Self),
+                Err(next) => cur = next,
+            }
+        }
+    }
+}
+impl Drop for RequestSlot {
+    fn drop(&mut self) {
+        ACTIVE_REQUESTS.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+fn sanitize_log_field(raw: &str) -> String {
+    raw.chars()
+        .filter(|&c| c != '\r' && c != '\n' && !c.is_control())
+        .take(64)
+        .collect()
+}
+
+fn is_allowed_host_header(host_header: &str, hostname: &str) -> bool {
+    let trimmed = host_header.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    let host_only = if trimmed.starts_with('[') {
+        trimmed
+            .split(']')
+            .next()
+            .map(|s| s.trim_start_matches('['))
+            .unwrap_or("")
+    } else {
+        trimmed.split(':').next().unwrap_or("")
+    };
+    let lower = host_only.to_ascii_lowercase();
+    if lower == "localhost"
+        || lower == "127.0.0.1"
+        || lower == "::1"
+        || lower.ends_with(".local")
+        || lower == hostname.to_ascii_lowercase()
+    {
+        return true;
+    }
+    lower.parse::<std::net::IpAddr>().is_ok()
+}
+
+fn request_host_valid(req: &Request, hostname: &str) -> bool {
+    for h in req.headers() {
+        if h.field.equiv("Host") {
+            return is_allowed_host_header(h.value.as_str(), hostname);
+        }
+    }
+    true
+}
+
+fn is_json_content_type(req: &Request) -> bool {
+    for h in req.headers() {
+        if h.field.equiv("Content-Type") {
+            let v = h.value.as_str().trim().to_ascii_lowercase();
+            return v.starts_with("application/json");
+        }
+    }
+    false
+}
+
+fn with_security_headers(resp: Response<std::io::Cursor<Vec<u8>>>) -> Response<std::io::Cursor<Vec<u8>>> {
+    resp.with_header(Header::from_bytes("X-Content-Type-Options", "nosniff").unwrap())
+        .with_header(Header::from_bytes("X-Frame-Options", "DENY").unwrap())
+        .with_header(Header::from_bytes("Referrer-Policy", "no-referrer").unwrap())
+}
 
 #[derive(Serialize)]
 struct HealthResp {
@@ -133,9 +222,11 @@ struct ClipboardResp {
 
 fn json_resp<T: Serialize>(status: u16, val: &T) -> Response<std::io::Cursor<Vec<u8>>> {
     let body = serde_json::to_vec(val).unwrap_or_default();
-    Response::from_data(body)
-        .with_status_code(StatusCode(status))
-        .with_header(Header::from_bytes("Content-Type", "application/json").unwrap())
+    with_security_headers(
+        Response::from_data(body)
+            .with_status_code(StatusCode(status))
+            .with_header(Header::from_bytes("Content-Type", "application/json").unwrap()),
+    )
 }
 
 fn json_err(status: u16, msg: impl Into<String>) -> Response<std::io::Cursor<Vec<u8>>> {
@@ -238,10 +329,11 @@ fn asset_path(rel: &str) -> PathBuf {
     p
 }
 
-fn resolve_args() -> (u16, bool) {
+fn resolve_args() -> (u16, bool, bool) {
     let args: Vec<String> = std::env::args().collect();
     let mut port = DEFAULT_PORT;
     let mut no_tray = false;
+    let mut usb_only = false;
     let mut i = 1;
     while i < args.len() {
         if args[i] == "--port" && i + 1 < args.len() {
@@ -253,21 +345,29 @@ fn resolve_args() -> (u16, bool) {
             i += 1;
         } else if args[i] == "--no-tray" {
             no_tray = true;
+        } else if args[i] == "--usb-only" {
+            usb_only = true;
         }
         i += 1;
     }
-    (port, no_tray)
+    (port, no_tray, usb_only)
 }
 
-fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
+fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>, hostname: &str) {
+    if !request_host_valid(&req, hostname) {
+        let _ = req.respond(json_err(403, "invalid host header"));
+        return;
+    }
     let method = req.method().clone();
     let url = req.url().to_string();
     let (path, query) = split_url(&url);
 
     let resp = match (method, path) {
         (Method::Get, "/") => match fs::read(asset_path("web/index.html")) {
-            Ok(bytes) => Response::from_data(bytes)
-                .with_header(Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap()),
+            Ok(bytes) => with_security_headers(
+                Response::from_data(bytes)
+                    .with_header(Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap()),
+            ),
             Err(_) => Response::from_data(b"web/index.html not found".to_vec()).with_status_code(StatusCode(404)),
         },
         (Method::Get, "/assets/tray_icon.png") => match fs::read(asset_path("assets/tray_icon.png")) {
@@ -309,6 +409,10 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
             )
         }
         (Method::Post, "/api/pair") => {
+            if !is_json_content_type(&req) {
+                let _ = req.respond(json_err(415, "application/json required"));
+                return;
+            }
             let Some(raw) = bounded_body(req.as_reader(), 4096) else {
                 let _ = req.respond(json_err(400, "invalid or oversized body"));
                 return;
@@ -317,10 +421,7 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                 let _ = req.respond(json_err(400, "invalid json"));
                 return;
             };
-            let salt = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_nanos() as u64)
-                .unwrap_or(0);
+            let safe_device = sanitize_log_field(&parsed.device);
             let mut st = auth.lock().unwrap();
             let Some(ip) = req.remote_addr().map(|addr| addr.ip()) else {
                 drop(st);
@@ -333,7 +434,7 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                 let _ = req.respond(json_err(429, "try again later"));
                 return;
             }
-            match st.pair(&parsed.pin, &parsed.device, salt) {
+            match st.pair(&parsed.pin, &safe_device, 0) {
                 Some(tok) => {
                     let active = st.active_count(ACTIVE_WINDOW);
                     let total = st.total_paired();
@@ -342,7 +443,7 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                     ffi::tray_set_stats(active, total);
                     ffi::log_line(&format!(
                         "Paired device: {} (active={active}, total={total})",
-                        parsed.device
+                        safe_device
                     ));
                     json_resp(
                         200,
@@ -356,13 +457,13 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                 None => {
                     PAIR_FAILURES.lock().unwrap().0.push((ip, now));
                     drop(st);
-                    ffi::log_line(&format!("Rejected invalid PIN attempt from device: {}", parsed.device));
+                    ffi::log_line(&format!("Rejected invalid PIN attempt from device: {}", safe_device));
                     json_err(401, "invalid pin")
                 }
             }
         }
         (m, p) => {
-            let tok = bearer_token(&req).or_else(|| query_param(query, "token").map(|s| s.to_string()));
+            let tok = bearer_token(&req);
             let ok = match tok {
                 Some(ref t) => {
                     let mut st = auth.lock().unwrap();
@@ -475,7 +576,10 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                             Err(_) => json_err(400, "invalid json"),
                         },
                         "/api/input/text" => match serde_json::from_str::<TextReq>(&raw) {
-                            Ok(p) => json_resp(200, &OkResp { ok: true, count: ffi::type_text(&p.text) }),
+                            Ok(p) if p.text.len() <= MAX_INPUT_TEXT_BYTES => {
+                                json_resp(200, &OkResp { ok: true, count: ffi::type_text(&p.text) })
+                            }
+                            Ok(_) => json_err(400, "text too long"),
                             Err(_) => json_err(400, "invalid json"),
                         },
                         "/api/power" => match serde_json::from_str::<PowerReq>(&raw) {
@@ -503,8 +607,12 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
                         },
                         "/api/files/open" => match serde_json::from_str::<files::OpenFileReq>(&raw) {
                             Ok(p) => {
-                                let n = ffi::shell_open(&p.path);
-                                json_resp(200, &OkResp { ok: n != 0, count: n })
+                                if !files::is_safe_open_path(&p.path) {
+                                    json_err(400, "path not allowed")
+                                } else {
+                                    let n = ffi::shell_open(&p.path);
+                                    json_resp(200, &OkResp { ok: n != 0, count: n })
+                                }
                             }
                             Err(_) => json_err(400, "invalid json"),
                         },
@@ -520,10 +628,12 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>) {
 }
 
 fn main() {
-    let (port, no_tray) = resolve_args();
-    let pin = format_pin(rand::thread_rng().gen_range(0..1_000_000));
+    let (port, no_tray, usb_only) = resolve_args();
+    let pin = format_pin(rand::rngs::OsRng.gen_range(0..1_000_000));
 
-    ffi::start_udp_services(port);
+    if !usb_only {
+        ffi::start_udp_services(port);
+    }
     if !no_tray {
         ffi::tray_start(port, &pin);
     }
@@ -533,9 +643,15 @@ fn main() {
     let lan_ip = ffi::get_lan_ip();
 
     ffi::log_line(&format!("=== Bloody Remote Server v1.2.2-rust ({plat}) - {host} ==="));
-    ffi::log_line(&format!("HTTP/PWA:      http://{lan_ip}:{port} (listening on 0.0.0.0:{port})"));
-    ffi::log_line("LAN Discovery: UDP 9521 | Fast Input: UDP 9522");
-    ffi::log_line(&format!("Pairing PIN:   {pin}"));
+    let bind_addr = if usb_only {
+        ffi::log_line(&format!("USB only: http://127.0.0.1:{port} (LAN services disabled)"));
+        format!("127.0.0.1:{port}")
+    } else {
+        ffi::log_line(&format!("HTTP/PWA:      http://{lan_ip}:{port} (listening on 0.0.0.0:{port})"));
+        ffi::log_line("LAN Discovery: UDP 9521 | Fast Input: UDP 9522");
+        format!("0.0.0.0:{port}")
+    };
+    println!("Pairing PIN:   {pin}");
 
     let auth = Arc::new(Mutex::new(AuthState::new_with_pin(pin)));
     let tick_auth = Arc::clone(&auth);
@@ -545,9 +661,18 @@ fn main() {
         ffi::tray_set_stats(st.active_count(ACTIVE_WINDOW), st.total_paired());
     });
 
-    let server = Server::http(format!("0.0.0.0:{port}")).expect("failed to bind HTTP port");
+    let server = Server::http(&bind_addr).expect("failed to bind HTTP port");
+    let host_shared = Arc::new(host);
     for req in server.incoming_requests() {
+        let Some(slot) = RequestSlot::try_acquire() else {
+            let _ = req.respond(json_err(503, "server busy"));
+            continue;
+        };
         let auth_clone = Arc::clone(&auth);
-        thread::spawn(move || handle(req, &auth_clone));
+        let host_clone = Arc::clone(&host_shared);
+        thread::spawn(move || {
+            let _slot = slot;
+            handle(req, &auth_clone, &host_clone);
+        });
     }
 }

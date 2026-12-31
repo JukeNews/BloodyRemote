@@ -37,7 +37,7 @@ struct FileEntry: Codable, Identifiable {
 
 @MainActor
 final class PcApi: ObservableObject {
-    @Published var hostIp: String = UserDefaults.standard.string(forKey: "pcr_ip") ?? "192.168.100.213"
+    @Published var hostIp: String = UserDefaults.standard.string(forKey: "pcr_ip") ?? ""
     @Published var hostPort: Int = UserDefaults.standard.integer(forKey: "pcr_port") == 0 ? 9520 : UserDefaults.standard.integer(forKey: "pcr_port")
     @Published var hostName: String = UserDefaults.standard.string(forKey: "pcr_name") ?? "Bloody Remote"
     @Published var token: String = UserDefaults.standard.string(forKey: "pcr_token") ?? ""
@@ -54,10 +54,14 @@ final class PcApi: ObservableObject {
     var baseURL: String { "http://\(hostIp):\(hostPort)" }
 
     func saveHost(ip: String, port: Int, name: String) {
+        let changed = hostIp != ip || hostPort != port
         hostIp = ip; hostPort = port; hostName = name.isEmpty ? ip : name
         UserDefaults.standard.set(hostIp, forKey: "pcr_ip")
         UserDefaults.standard.set(hostPort, forKey: "pcr_port")
         UserDefaults.standard.set(hostName, forKey: "pcr_name")
+        if changed {
+            saveToken("")
+        }
         udpConn?.cancel(); udpConn = nil; udpHostKey = ""
     }
 
@@ -167,11 +171,11 @@ final class PcApi: ObservableObject {
         return sent == magic.count
     }
 
-    func requestJSON(_ method: String, _ path: String, body: [String: Any]? = nil) async -> [String: Any]? {
-        guard let url = URL(string: baseURL + path) else { return nil }
+    func requestJSON(_ method: String, _ path: String, body: [String: Any]? = nil, includeAuth: Bool = true) async -> [String: Any]? {
+        guard !hostIp.isEmpty, let url = URL(string: baseURL + path) else { return nil }
         var req = URLRequest(url: url, timeoutInterval: 4)
         req.httpMethod = method
-        if !token.isEmpty { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if includeAuth && !token.isEmpty { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
@@ -193,7 +197,7 @@ final class PcApi: ObservableObject {
     }
 
     func refreshHealth() async {
-        guard let j = await requestJSON("GET", "/api/health"), (j["ok"] as? Bool) == true else {
+        guard let j = await requestJSON("GET", "/api/health", includeAuth: false), (j["ok"] as? Bool) == true else {
             online = false
             return
         }
@@ -206,7 +210,7 @@ final class PcApi: ObservableObject {
     }
 
     func pair(pin: String) async -> Bool {
-        guard let j = await requestJSON("POST", "/api/pair", body: ["pin": pin, "device": UIDevice.current.name]),
+        guard let j = await requestJSON("POST", "/api/pair", body: ["pin": pin, "device": UIDevice.current.name], includeAuth: false),
               (j["ok"] as? Bool) == true, let tok = j["token"] as? String else { return false }
         saveToken(tok)
         await loadRemotes()
@@ -223,9 +227,11 @@ final class PcApi: ObservableObject {
     }
 
     func fetchScreenFrame(width: Int, quality: Int) async -> UIImage? {
-        guard let tok = token.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let url = URL(string: "\(baseURL)/api/screen/frame?w=\(width)&q=\(quality)&token=\(tok)&t=\(Int(Date().timeIntervalSince1970 * 1000))") else { return nil }
-        guard let (data, resp) = try? await URLSession.shared.data(from: url),
+        guard !hostIp.isEmpty, !token.isEmpty,
+              let url = URL(string: "\(baseURL)/api/screen/frame?w=\(width)&q=\(quality)&t=\(Int(Date().timeIntervalSince1970 * 1000))") else { return nil }
+        var req = URLRequest(url: url, timeoutInterval: 4)
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return UIImage(data: data)
     }

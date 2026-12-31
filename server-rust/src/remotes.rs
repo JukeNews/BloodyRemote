@@ -237,6 +237,19 @@ pub fn run_combo(combo: &str) -> i32 {
     total
 }
 
+const ALLOWED_LAUNCH_TARGETS: &[&str] = &[
+    "explorer.exe",
+    "notepad.exe",
+    "calc.exe",
+    "wt.exe",
+    "taskmgr.exe",
+    "ms-settings:",
+];
+
+pub fn is_allowed_launch_target(target: &str) -> bool {
+    ALLOWED_LAUNCH_TARGETS.contains(&target)
+}
+
 pub fn dispatch_remote_action(action: &str) -> i32 {
     if let Some(name) = action.strip_prefix("key:") {
         return match lookup_combo_key(name) {
@@ -255,6 +268,9 @@ pub fn dispatch_remote_action(action: &str) -> i32 {
         return if kind == 0 { 0 } else { ffi::power_action(kind) };
     }
     if let Some(target) = action.strip_prefix("launch:") {
+        if !is_allowed_launch_target(target) {
+            return 0;
+        }
         return ffi::shell_open(target);
     }
     0
@@ -269,5 +285,8 @@ mod tests {
         assert_eq!(lookup_combo_key("c"), Some(0x43));
         assert_eq!(lookup_combo_key("ctrl"), Some(0x11));
         assert_eq!(lookup_combo_key("plus"), Some(0xBB));
+        assert!(is_allowed_launch_target("notepad.exe"));
+        assert!(!is_allowed_launch_target("cmd.exe"));
+        assert!(!is_allowed_launch_target("\\\\evil\\share\\payload.exe"));
     }
 }

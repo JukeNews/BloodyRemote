@@ -571,12 +571,24 @@ async function openFile(path) { haptic(); await api('/api/files/open', { path })
 
 let fsZoom = 1, fsPanX = 0, fsPanY = 0, fsAutoKb = true, fsRightClick = false;
 
-function refreshScreenOnce() {
-  const url = `/api/screen/frame?w=1280&q=72&token=${encodeURIComponent(token)}&t=${Date.now()}`;
-  document.getElementById('screen-img').src = url;
-  if (!document.getElementById('fs-screen').classList.contains('hidden')) {
-    document.getElementById('fs-img').src = url;
-  }
+let lastScreenBlobUrl = null;
+async function refreshScreenOnce() {
+  if (!token) return;
+  try {
+    const res = await fetch(`/api/screen/frame?w=1280&q=72&t=${Date.now()}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    document.getElementById('screen-img').src = url;
+    if (!document.getElementById('fs-screen').classList.contains('hidden')) {
+      document.getElementById('fs-img').src = url;
+    }
+    if (lastScreenBlobUrl) URL.revokeObjectURL(lastScreenBlobUrl);
+    lastScreenBlobUrl = url;
+  } catch {}
 }
 function toggleScreen() {
   const btn = document.getElementById('screen-toggle');
