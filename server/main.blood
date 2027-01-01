@@ -463,7 +463,7 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
                 let _ = log_line("HTTP/PWA:      http://${lan_ip}:${port} (listening on 0.0.0.0:${port})")
                 let _ = log_line("LAN Discovery: UDP 9521 | Fast Input: UDP 9522")
             }
-            let _ = std.io.println("Pairing PIN:   ${pin}")
+            std.sys.Stdio.write_out("Pairing PIN:   ${pin}\n") catch { std.sys.IoError { .. } => { let _ = log_line("Console output unavailable.") } }
 
             let auth = std.sync.Shared.new_mutex(AuthState.new_with_pin(move pin))
             defer std.sync.Shared.release_mutex(move auth)

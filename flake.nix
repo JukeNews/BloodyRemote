@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     blood-nix = {
-      url = "github:grisetio/blood-nix/3cc99310b739208e63d6e4b38e6e0be368af7a5d";
+      url = "github:grisetio/blood-nix/099288efcd8903807f3d17ecc854bed8f050d4e5";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

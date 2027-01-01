@@ -3,11 +3,11 @@ setlocal
 cd /d "%~dp0"
 if not defined BLOOD (
     set "BLOOD=blood"
-    where blood >nul 2>&1 || set "BLOOD=%USERPROFILE%\.blood\v0.0.28\bin\blood.exe"
+    where blood >nul 2>&1 || set "BLOOD=%USERPROFILE%\.blood\v0.0.30\bin\blood.exe"
 )
 set "BLOOD_TOOLCHAIN=local"
-python -c "import subprocess,sys; sys.exit(subprocess.check_output([sys.argv[1], '--version']).split()[:2] != [b'blood', b'0.0.28'])" "%BLOOD%" || (
-    echo Expected Blood v0.0.28. Check PATH or BLOOD. 1>&2
+python -c "import subprocess,sys; sys.exit(subprocess.check_output([sys.argv[1], '--version']).split()[:2] != [b'blood', b'0.0.30'])" "%BLOOD%" || (
+    echo Expected Blood v0.0.30. Check PATH or BLOOD. 1>&2
     exit /b 1
 )
 if defined LIB if defined INCLUDE if /i "%VSCMD_ARG_TGT_ARCH%"=="x64" goto build
