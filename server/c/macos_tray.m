@@ -57,7 +57,8 @@ int32_t pcr_log_line(const uint8_t* utf8, size_t len) {
 @implementation PCRTrayDelegate
 - (void)menuWillOpen:(NSMenu*)menu {
     (void)menu;
-    NSString* pin = [NSString stringWithUTF8String:g_tray_pin];
+    extern const char* br_label(void);
+    NSString* pin = [NSString stringWithFormat:@"%s  TLS: %s", g_tray_pin, br_label() ? br_label() : "offline"];
     if (pcr_is_paused()) {
         self.statusHeader.title = [NSString stringWithFormat:@"Paused · PIN: %@", pin];
         self.pauseItem.title = @"Start Server";

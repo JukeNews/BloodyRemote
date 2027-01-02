@@ -273,12 +273,16 @@ static volatile int32_t g_udp_token_count = 0;
 static volatile uint16_t g_http_port = 9520;
 static volatile int32_t g_udp_started = 0;
 
+extern void br_start(uint16_t);
+extern void br_register(const uint8_t*, size_t);
+extern int32_t br_input(const char*, int32_t*);
 int32_t pcr_udp_register_token(const uint8_t* tok, size_t len) {
     if (!tok || len != 64) return 0;
     int32_t idx = g_udp_token_count;
     if (idx >= MAX_UDP_TOKENS) idx = MAX_UDP_TOKENS - 1;
     memcpy(g_udp_tokens[idx], tok, 64);
     g_udp_tokens[idx][64] = 0;
+    br_register(tok, (size_t)idx);
     if (g_udp_token_count < MAX_UDP_TOKENS) g_udp_token_count = idx + 1;
     return 1;
 }
@@ -318,7 +322,7 @@ static void* discovery_thread(void* arg) {
         if (r >= 16 && strncmp(buf, "PCREMOTE_DISCOVER", 17) == 0) {
             char reply[320];
             int n = snprintf(reply, sizeof(reply),
-                "{\"service\":\"pc-remote\",\"name\":\"%s\",\"port\":%u,\"udp_port\":9522,\"version\":\"1.2.3\",\"platform\":\"macos\"}",
+                "{\"service\":\"pc-remote\",\"name\":\"%s\",\"port\":%u,\"udp_port\":9522,\"version\":\"1.2.4\",\"platform\":\"macos\"}",
                 host, (unsigned)g_http_port);
             if (n > 0) sendto(s, reply, (size_t)n, 0, (struct sockaddr*)&from, flen);
         }
@@ -344,6 +348,15 @@ static void* fast_input_thread(void* arg) {
     for (;;) {
         socklen_t flen = sizeof(from);
         ssize_t r = recvfrom(s, buf, sizeof(buf) - 1, 0, (struct sockaddr*)&from, &flen);
+        if (r == 37) {
+            int32_t fields[3];
+            if (br_input(buf, fields)) {
+                if (fields[0] == 'M') pcr_mouse_move(fields[1], fields[2]);
+                else if (fields[0] == 'S') pcr_mouse_scroll(fields[1], fields[2]);
+                else if (fields[0] == 'B') pcr_mouse_button(fields[1], fields[2]);
+            }
+            continue;
+        }
         if (r < 69) continue;
         buf[r] = 0;
         if (buf[1] != ':' || buf[66] != ':') continue;
@@ -360,6 +373,7 @@ static void* fast_input_thread(void* arg) {
 int32_t pcr_start_udp_services(uint16_t http_port) {
     if (g_udp_started) return 1;
     g_http_port = http_port;
+    br_start(http_port);
     pthread_t t1, t2;
     pthread_create(&t1, NULL, discovery_thread, NULL);
     pthread_detach(t1);

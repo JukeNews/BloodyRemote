@@ -19,6 +19,8 @@ OS="$(uname -s)"
 ARCH="$(uname -m)"
 OUT="bloody-remote-$(printf '%s' "$OS" | tr '[:upper:]' '[:lower:]')-${ARCH}"
 
+cargo build --locked --release --manifest-path ../transport/Cargo.toml --target-dir ../transport/target
+export LIBRARY_PATH="$PWD/../transport/target/release:${LIBRARY_PATH:-}"
 echo "=== blood check ==="
 "$BLOOD" check
 echo "=== blood test ==="

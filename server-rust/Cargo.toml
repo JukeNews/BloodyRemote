@@ -1,6 +1,6 @@
 [package]
 name = "bloody-remote-server"
-version = "1.2.3"
+version = "1.2.4"
 edition = "2021"
 description = "Cross-platform drop-in Rust alternative server for Bloody Remote (100% wire-compatible with Blood server, Android, iOS, and Web PWA)"
 license-file = "../LICENSE"
@@ -22,5 +22,5 @@ opt-level = "z"
 codegen-units = 1
 strip = true
 
-[target.'cfg(windows)'.dependencies]
-br_transport = { path = "../transport" }
+[dependencies.br_transport]
+path = "../transport"

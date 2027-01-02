@@ -48,10 +48,16 @@ struct ContentView: View {
         }
         .task { await api.refreshHealth() }
         .sheet(isPresented: $showConnect) { ConnectSheet(api: api, pinSheet: $pinSheet) }
-        .alert("Pair with \(api.hostName)", isPresented: $pinSheet) {
+        .onChange(of: api.fingerprint) { hash in
+            if !hash.isEmpty && api.token.isEmpty { pinSheet = true }
+        }
+        .alert("Check host TLS before pairing", isPresented: $pinSheet) {
             TextField("6-digit PIN", text: $pinText).keyboardType(.numberPad)
-            Button("Pair") { Task { _ = await api.pair(pin: pinText); pinText = "" } }
-            Button("Cancel", role: .cancel) {}
+            Button("Codes match — Pair") { Task { _ = await api.pair(pin: pinText); pinText = "" } }
+                .disabled(api.fingerprint.isEmpty)
+            Button("Cancel", role: .cancel) { pinText = "" }
+        } message: {
+            Text(verbatim: api.code.isEmpty ? "Connect to an encrypted host first." : "Compare with your PC tray or console: " + api.code)
         }
     }
 

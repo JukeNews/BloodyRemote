@@ -954,8 +954,7 @@ public class MainActivity extends Activity {
                         pcSubView.setText((host.pin.isEmpty() ? "" : "TLS · ") + PcApi.getIp(this) + " · " + pcScreenW + "×" + pcScreenH + " · " + getString(R.string.auto_udp));
                     });
                     if (host.token.isEmpty() || (host.pin.isEmpty() &&
-                            "windows".equals(h.optString("platform")) &&
-                            h.optString("version").startsWith("1.2.3"))) {
+                            h.optString("version").matches("1[.]2[.][34].*"))) {
                         ui.post(this::showPairPinDialog);
                     } else {
                         loadRemotes();

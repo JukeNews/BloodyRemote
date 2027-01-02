@@ -155,7 +155,9 @@ static void* linux_tray_thread(void* arg) {
 
     void* menu = gtk_menu_new();
     char header[96];
-    snprintf(header, sizeof(header), "Bloody Remote · PIN: %s", g_tray_pin);
+    extern const char* br_label(void);
+    for (int i=0; i<100 && !br_label(); ++i) usleep(10000);
+    snprintf(header, sizeof(header), "PIN: %s  TLS: %s", g_tray_pin, br_label() ? br_label() : "offline");
     void* mi_hdr = gtk_menu_item_new_with_label(header);
     gtk_widget_set_sensitive(mi_hdr, 0);
     gtk_menu_shell_append(menu, mi_hdr);

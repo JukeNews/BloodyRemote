@@ -1,7 +1,7 @@
 Package {
     name: "pc_remote"
     toolchain: "0.0.30"
-    version: "1.2.3"
+    version: "1.2.4"
     entry: "pc_remote.main"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
@@ -21,12 +21,13 @@ Package {
         }
         macos: Link {
             c_sources: ["c/macos_input.m", "c/macos_tray.m"]
-            frameworks: ["CoreGraphics", "ApplicationServices", "AppKit", "Foundation"]
+            libs: ["br_transport"]
+            frameworks: ["Security", "CoreGraphics", "ApplicationServices", "AppKit", "Foundation"]
             ld_flags: ["-pthread"]
         }
         linux: Link {
             c_sources: ["c/linux_input.c", "c/linux_tray.c"]
-            libs: ["dl", "pthread"]
+            libs: ["br_transport", "dl", "pthread", "m", "rt"]
             ld_flags: ["-pthread"]
         }
     }

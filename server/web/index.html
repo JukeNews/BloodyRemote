@@ -383,6 +383,10 @@ for (const picker of document.querySelectorAll('select.language')) {
     location.reload();
   });
 }
+if (!window.isSecureContext && location.protocol !== 'https:') {
+  location.replace('https://' + location.hostname + ':9523/' + location.hash);
+  throw new Error('HTTPS required');
+}
 let token = localStorage.getItem('pcr_token') || '';
 let screenW = 1920, screenH = 1200;
 let remotesCache = [], curPath = '', curParent = '', screenTimer = null;

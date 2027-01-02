@@ -40,7 +40,7 @@ final class PcApi: ObservableObject {
     @Published var hostIp: String = UserDefaults.standard.string(forKey: "pcr_ip") ?? ""
     @Published var hostPort: Int = UserDefaults.standard.integer(forKey: "pcr_port") == 0 ? 9520 : UserDefaults.standard.integer(forKey: "pcr_port")
     @Published var hostName: String = UserDefaults.standard.string(forKey: "pcr_name") ?? "Bloody Remote"
-    @Published var token: String = UserDefaults.standard.string(forKey: "pcr_token") ?? ""
+    @Published var token: String = ""
     @Published var wolMac: String = UserDefaults.standard.string(forKey: "pcr_mac") ?? ""
     @Published var online: Bool = false
     @Published var platform: String = "windows"
@@ -51,7 +51,34 @@ final class PcApi: ObservableObject {
     private var udpConn: NWConnection?
     private var udpHostKey: String = ""
 
-    var baseURL: String { "http://\(hostIp):\(hostPort)" }
+    var baseURL: String { "https://\(hostIp):9523" }
+    private var session: URLSession?
+    private var input = InputCipher()
+    @Published var fingerprint = ""
+    var code: String {
+        stride(from: 0, to: min(20, fingerprint.count), by: 4)
+            .map { String(fingerprint.dropFirst($0).prefix(4)) }.joined(separator: " ")
+    }
+
+    private func connectTLS() async {
+        guard !hostIp.isEmpty, let url = URL(string: baseURL + "/api/health"),
+              url.host?.lowercased() == hostIp.lowercased() else { return }
+        let host = hostIp
+        let probe = HostTrust(host, "")
+        let check = URLSession(configuration: .ephemeral, delegate: probe, delegateQueue: nil)
+        _ = try? await check.data(for: URLRequest(url: url, timeoutInterval: 4))
+        check.invalidateAndCancel()
+        guard host == hostIp, !probe.candidate.isEmpty else { return }
+        let hash = probe.candidate
+        let saved = UserDefaults.standard.dictionary(forKey: "pcr_tls") as? [String:String]
+        if saved?["host"] == host && saved?["hash"] == hash {
+            token = saved?["token"] ?? ""
+            input.reset(token)
+        } else { token = "" }
+        session?.invalidateAndCancel()
+        session = URLSession(configuration: .ephemeral, delegate: HostTrust(host, hash), delegateQueue: nil)
+        fingerprint = hash
+    }
 
     func saveHost(ip: String, port: Int, name: String) {
         let changed = hostIp != ip || hostPort != port
@@ -60,6 +87,9 @@ final class PcApi: ObservableObject {
         UserDefaults.standard.set(hostPort, forKey: "pcr_port")
         UserDefaults.standard.set(hostName, forKey: "pcr_name")
         if changed {
+            session?.invalidateAndCancel()
+            session = nil
+            fingerprint = ""
             saveToken("")
         }
         udpConn?.cancel(); udpConn = nil; udpHostKey = ""
@@ -67,7 +97,9 @@ final class PcApi: ObservableObject {
 
     func saveToken(_ tok: String) {
         token = tok
-        UserDefaults.standard.set(tok, forKey: "pcr_token")
+        input.reset(tok)
+        UserDefaults.standard.removeObject(forKey: "pcr_token")
+        UserDefaults.standard.set(["host":hostIp, "hash":fingerprint, "token":tok], forKey:"pcr_tls")
     }
 
     func saveMac(_ mac: String) {
@@ -88,8 +120,8 @@ final class PcApi: ObservableObject {
             udpConn = conn
             udpHostKey = hostIp
         }
-        let msg = "\(kind):\(token):\(a):\(b)"
-        udpConn?.send(content: Data(msg.utf8), completion: .idempotent)
+        guard let packet = try? input.packet(kind, a, b) else { return }
+        udpConn?.send(content: packet, completion: .idempotent)
     }
 
     nonisolated func discoverLan(timeout: TimeInterval = 0.9) async -> [DiscoveredHost] {
@@ -180,7 +212,7 @@ final class PcApi: ObservableObject {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         }
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (data, _) = try? await session?.data(for: req) else { return nil }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
@@ -197,6 +229,7 @@ final class PcApi: ObservableObject {
     }
 
     func refreshHealth() async {
+        await connectTLS()
         guard let j = await requestJSON("GET", "/api/health", includeAuth: false), (j["ok"] as? Bool) == true else {
             online = false
             return
@@ -210,8 +243,10 @@ final class PcApi: ObservableObject {
     }
 
     func pair(pin: String) async -> Bool {
-        guard let j = await requestJSON("POST", "/api/pair", body: ["pin": pin, "device": UIDevice.current.name], includeAuth: false),
-              (j["ok"] as? Bool) == true, let tok = j["token"] as? String else { return false }
+        let original = session
+        guard pin.count == 6, !fingerprint.isEmpty,
+              let j = await requestJSON("POST", "/api/pair", body: ["pin": pin, "device": UIDevice.current.name], includeAuth: false),
+              (j["ok"] as? Bool) == true, let tok = j["token"] as? String, original === session else { return false }
         saveToken(tok)
         await loadRemotes()
         return true
@@ -221,7 +256,7 @@ final class PcApi: ObservableObject {
         guard !token.isEmpty, let url = URL(string: baseURL + "/api/remotes") else { return }
         var req = URLRequest(url: url, timeoutInterval: 4)
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return }
+        guard let (data, _) = try? await session?.data(for: req) else { return }
         struct Wrap: Codable { let remotes: [RemoteDef] }
         if let w = try? JSONDecoder().decode(Wrap.self, from: data) { remotes = w.remotes }
     }
@@ -231,7 +266,7 @@ final class PcApi: ObservableObject {
               let url = URL(string: "\(baseURL)/api/screen/frame?w=\(width)&q=\(quality)&t=\(Int(Date().timeIntervalSince1970 * 1000))") else { return nil }
         var req = URLRequest(url: url, timeoutInterval: 4)
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await session?.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return UIImage(data: data)
     }

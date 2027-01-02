@@ -1,4 +1,3 @@
-#[cfg(windows)]
 extern crate br_transport;
 mod auth;
 mod ffi;
@@ -367,7 +366,7 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>, hostname: &str) {
     let resp = match (method, path) {
         (Method::Get, "/") => match fs::read(asset_path("web/index.html")) {
             Ok(bytes) => with_security_headers(
-                Response::from_data(bytes)
+                Response::from_data([b"<!DOCTYPE html><script>if(location.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(location.hostname)){try{localStorage.removeItem('pcr_token')}catch(e){}window.stop();location.replace('https://'+location.hostname+':9523/'+location.hash)}</script>".as_slice(), bytes.as_slice()].concat())
                     .with_header(Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap()),
             ),
             Err(_) => Response::from_data(b"web/index.html not found".to_vec()).with_status_code(StatusCode(404)),
@@ -400,7 +399,7 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>, hostname: &str) {
                     name: "Bloody Remote",
                     hostname: ffi::get_hostname(),
                     platform: ffi::get_platform_id(),
-                    version: "1.2.3-rust",
+                    version: "1.2.4-rust",
                     screen_width: ffi::screen_width(),
                     screen_height: ffi::screen_height(),
                     udp_port: 9522,
@@ -644,7 +643,7 @@ fn main() {
     let plat = ffi::get_platform_id();
     let lan_ip = ffi::get_lan_ip();
 
-    ffi::log_line(&format!("=== Bloody Remote Server v1.2.3-rust ({plat}) - {host} ==="));
+    ffi::log_line(&format!("=== Bloody Remote Server v1.2.4-rust ({plat}) - {host} ==="));
     let bind_addr = if usb_only {
         ffi::log_line(&format!("USB only: http://127.0.0.1:{port} (LAN services disabled)"));
         format!("127.0.0.1:{port}")
