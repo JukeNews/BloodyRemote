@@ -112,13 +112,17 @@ static int trusted_url(const WCHAR *url) {
 
 /* Follow only HTTPS redirects to GitHub release storage. Caller provides limit+1 bytes. */
 static DWORD fetch(const WCHAR *url, BYTE *buffer, DWORD limit) {
-    WCHAR location[8192], host[128];
+    WCHAR location[8192], host[128], fresh_feed[256];
     DWORD result = 0;
     HINTERNET session = WinHttpOpen(L"BloodyRemote-Updater", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
     if (!session) return 0;
     WinHttpSetTimeouts(session, 8000, 8000, 10000, 15000);
     ULONGLONG start = GetTickCount64();
     for (int hop = 0; hop < 5 && trusted_url(url); ++hop) {
+        if (!wcscmp(url, FEED)) {
+            swprintf(fresh_feed, 256, L"%ls?cb=%llu", FEED, GetTickCount64());
+            url = fresh_feed;
+        }
         URL_COMPONENTS u = {0};
         u.dwStructSize = sizeof(u);
         u.lpszHostName = host;
