@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trusted_network">Use only trusted Wi-Fi. Commands, screen images and clipboard text travel unencrypted between your phone and PC.</string>
+    <string name="trusted_network">Use trusted Wi-Fi for discovery and wake packets. Commands, screen images and clipboard text use an encrypted TLS connection.</string>
     <string name="privacy_policy">Privacy policy</string>
 </resources>

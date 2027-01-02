@@ -12,9 +12,9 @@ A self-hosted, low-latency PC remote control suite consisting of:
 <!-- /coderabbit-ai-generated:v1 -->
 
 ## Protocol & Security
-- **Discovery**: UDP broadcast / mDNS (`_pcremote._tcp.local.`) advertising host name, port (`9520`), and protocol version.
-- **Transport**: HTTP REST (pairing, file transfer, remote catalog, system config) + WebSocket (`/ws`) for real-time mouse deltas, keystrokes, remote state events, and screen frames.
-- **Authentication**: Local-network pairing via 6-digit PIN or QR code -> issues per-device bearer token stored hashed on server (`SHA-256`). Optional TLS. All mutating endpoints and WebSocket upgrades require a valid device token.
+- **Discovery**: UDP broadcast / mDNS (`_pcremote._tcp.local.`) advertises host name, TLS port (`9523`), and protocol version. Discovery metadata is the only LAN control-plane traffic outside TLS.
+- **Transport**: TLS-encrypted HTTPS REST (pairing, file transfer, remote catalog, system config) + secure WebSocket (`/ws`) for real-time mouse deltas, keystrokes, remote state events, and screen frames. The embedded HTTP implementation binds to loopback only.
+- **Authentication**: Local-network pairing via 6-digit PIN or QR code -> issues per-device bearer token stored hashed on server (`SHA-256`). TLS is mandatory. All mutating endpoints and WebSocket upgrades require a valid device token.
 - **Declarative Remote Schema**: Remotes are defined as JSON descriptors (`id`, `name`, `category`, `layout` with `grid`, `row`, `button`, `toggle`, `slider`, `touchpad`, `text`, `list`, `image`, `space`) so both the Android app and Web UI render built-in and user-defined remotes identically.
 
 ## Feature Scope
@@ -25,7 +25,7 @@ A self-hosted, low-latency PC remote control suite consisting of:
 - **File Manager**: Safe directory listing, drive enumeration, open-with-default-app, file download/upload.
 - **Screen Mirroring**: DXGI Desktop Duplication capture -> adaptive JPEG/MJPEG stream over binary WebSocket frames + remote touch-to-cursor mapping.
 - **Remote Catalog**: Built-in remotes (Touchpad & Keyboard, Media, Power, File Manager, Screen Mirror, Task Manager, App Launcher, Presentation, Browser, Numpad, Command Runner) + custom JSON remotes directory.
-- **Tray & Web Manager**: System tray icon (status, QR pairing, open manager, exit) + embedded web UI at `http://localhost:9520`.
+- **Tray & Web Manager**: System tray icon (status, QR pairing, open manager, exit) + embedded web UI at `https://localhost:9523`.
 
 ### Android Client (`android/`, Kotlin + Jetpack Compose)
 - **Connection & Pairing**: Auto-discover PCs on LAN, manual IP fallback, QR/PIN pairing, multi-PC profiles.

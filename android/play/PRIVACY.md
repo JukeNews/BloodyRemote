@@ -10,7 +10,7 @@ Bloody Remote lets you control a computer you choose. It does not require a Juke
 - **Using the remote.** The app sends the actions you request, such as mouse movements, keyboard text and power commands. If you use the clipboard, file browser or screen viewer, the app and host exchange the requested clipboard text, file names and paths, or screen images. The app does not upload those contents to JukeNews.
 - **Optional features.** Wake-on-LAN sends a wake packet using the hardware address you enter. An NFC tag can hold a shortcut you choose. Voice commands use the speech recognition service configured on your phone. That provider may send audio off your device under its own privacy policy. The app receives the recognized text and sends the resulting command or typed text to your PC.
 
-**Use a private, trusted network.** The local connection uses unencrypted HTTP and UDP. A person with access to network traffic could see or alter sensitive information. Do not forward server ports to the internet or use public Wi-Fi. Stop the server when you are finished.
+**Use a private, trusted network.** Commands, files, clipboard contents and screen frames use TLS-encrypted HTTPS/WSS. UDP is limited to discovery and wake packets and does not carry remote commands or content. Do not forward server ports to the internet or use public Wi-Fi. Stop the server when you are finished.
 
 ## What is stored and how to remove it
 

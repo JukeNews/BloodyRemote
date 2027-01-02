@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trusted_network">Usa solo redes Wi-Fi de confianza. Los comandos, las imágenes de pantalla y el texto del portapapeles se transmiten sin cifrar entre el teléfono y la PC.</string>
+    <string name="trusted_network">Usa redes Wi-Fi de confianza para el descubrimiento y los paquetes de activación. Los comandos, las imágenes de pantalla y el texto del portapapeles usan una conexión TLS cifrada.</string>
     <string name="privacy_policy">Política de privacidad</string>
 </resources>
