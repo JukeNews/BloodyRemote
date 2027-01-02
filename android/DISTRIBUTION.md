@@ -1,13 +1,13 @@
 # Bloody Remote for Android
 
-Version 1.2.4 is build 12. Publish the signed update record only after verifying the new APK and both Windows hosts. MITNC-1.0 applies to both Android packages.
+Version 1.2.5 is build 13. Publish the signed update record only after verifying the new APK and both Windows hosts. MITNC-1.0 applies to both Android packages.
 
 | Channel | Package | Target | Updates | Support |
 |---|---|---|---|---|
 | GitHub | com.pcremote.app | 35 | Signed GitHub feed | GoFundMe and Ko-fi |
 | Google Play | com.jukenews.bloodyremote | 36 | Google Play | Neither |
 
-Both require Android 8 or newer. Distinct packages can coexist. Pair each installation separately. The server runs on Windows, not on the phone. Use a trusted LAN because the host protocol uses cleartext HTTP and UDP.
+Both require Android 8 or newer. Distinct packages can coexist. Pair each installation separately. The server runs on Windows, not on the phone. The control plane requires pinned HTTPS on TCP 9523 and authenticated AES-GCM input on UDP 9522.
 
 ## Build and verify
 

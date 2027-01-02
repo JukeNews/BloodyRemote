@@ -19,6 +19,7 @@ pub extern service Win32Input {
     fn clipboard_set_bytes(utf8: [u8]) -> i32 = "pcr_clipboard_set";
     fn hostname_bytes(@ptr mut out_utf8: [u8], max_len: i32) -> i32 = "pcr_hostname";
     fn start_udp_services(http_port: u16) -> i32 = "pcr_start_udp_services";
+    fn start_tls(http_port: u16) -> i32 = "pcr_start_tls";
     fn udp_register_token_bytes(tok: [u8]) -> i32 = "pcr_udp_register_token";
     fn is_text_cursor() -> i32 = "pcr_is_text_cursor";
     fn is_paused() -> i32 = "pcr_is_paused";
@@ -177,6 +178,7 @@ pub fn lookup_power(name: str) -> i32 {
         "hibernate" => 3i32,
         "monitor_off" => 4i32,
         "logoff" => 5i32,
+        "shutdown" => 6i32,
         _ => 0i32,
     }
 }
@@ -203,5 +205,6 @@ test "vk lookup" {
     assert lookup_vk("enter") == Option.Some(0x0Du16)
     assert lookup_vk("nonexistent") == Option.None
     assert lookup_power("lock") == 1i32
+    assert lookup_power("shutdown") == 6i32
     assert lookup_power("unknown") == 0i32
 }

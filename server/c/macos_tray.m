@@ -19,7 +19,7 @@ extern int32_t pcr_clipboard_set(const uint8_t* utf8, size_t len);
 
 static char g_log_path[512] = {0};
 static char g_tray_pin[16] = "000000";
-static volatile uint16_t g_tray_port = 9520;
+static volatile uint16_t g_tray_port = 9524;
 static volatile int32_t g_active_conns = 0;
 static volatile int32_t g_total_paired = 0;
 
@@ -69,8 +69,8 @@ int32_t pcr_log_line(const uint8_t* utf8, size_t len) {
 }
 - (void)copyPin:(id)sender { (void)sender; pcr_clipboard_set((const uint8_t*)g_tray_pin, strlen(g_tray_pin)); }
 - (void)togglePause:(id)sender { (void)sender; pcr_set_paused_flag(pcr_is_paused() ? 0 : 1); }
-- (void)openManager:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://localhost:%u/", (unsigned)g_tray_port]]]; }
-- (void)openClient:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:[NSString stringWithFormat:@"http://localhost:%u/#pad", (unsigned)g_tray_port]]]; }
+- (void)openManager:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://localhost:9523/"]]; }
+- (void)openClient:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://localhost:9523/#pad"]]; }
 - (void)openLogs:(id)sender { (void)sender; ensure_log_path(); [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:g_log_path]]]; }
 - (void)openGoFundMe:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://gofund.me/267a0abd9"]]; }
 - (void)openKofi:(id)sender { (void)sender; [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://ko-fi.com/juke"]]; }

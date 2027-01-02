@@ -892,13 +892,24 @@ public class MainActivity extends Activity {
         ));
         powerCard.addView(UiKit.row(this,
             UiKit.primaryBtn(this, getString(R.string.wake), v -> showWolDialog()),
-            UiKit.dangerBtn(this, getString(R.string.logoff), v -> PcApi.runActionAsync(this, "power:logoff"))
+            UiKit.dangerBtn(this, getString(R.string.logoff), v -> PcApi.runActionAsync(this, "power:logoff")),
+            UiKit.dangerBtn(this, getString(R.string.shutdown), v -> confirmShutdown())
         ));
         wrap.addView(powerCard);
         distribution.addSettings(wrap);
 
         sv.addView(wrap);
         return sv;
+    }
+
+    private void confirmShutdown() {
+        new AlertDialog.Builder(this)
+            .setTitle(getString(R.string.shutdown))
+            .setMessage(getString(R.string.shutdown_confirm))
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.shutdown), (d, w) ->
+                PcApi.runActionAsync(this, "power:shutdown"))
+            .show();
     }
 
     private void chooseLanguage() {
@@ -953,8 +964,7 @@ public class MainActivity extends Activity {
                         pcTitleView.setText(hostname);
                         pcSubView.setText((host.pin.isEmpty() ? "" : "TLS · ") + PcApi.getIp(this) + " · " + pcScreenW + "×" + pcScreenH + " · " + getString(R.string.auto_udp));
                     });
-                    if (host.token.isEmpty() || (host.pin.isEmpty() &&
-                            h.optString("version").matches("1[.]2[.][34].*"))) {
+                    if (host.token.isEmpty()) {
                         ui.post(this::showPairPinDialog);
                     } else {
                         loadRemotes();
@@ -966,7 +976,7 @@ public class MainActivity extends Activity {
                 if (!host.isCurrent(this)) return;
                 statusDot.setBackground(UiKit.rounded(this, UiKit.DANGER, 0, 99f));
                 pcSubView.setText(getString(R.string.offline));
-                if (!host.pin.isEmpty()) showPairPinDialog();
+                showPairPinDialog();
             });
         }).start();
     }
@@ -1003,13 +1013,13 @@ public class MainActivity extends Activity {
 
     private void showManualIpDialog() {
         EditText input = new EditText(this);
-        input.setHint("192.168.1.10:9520");
+        input.setHint("192.168.1.10:9523");
         if (!PcApi.getIp(this).isEmpty()) input.setText(PcApi.getIp(this) + ":" + PcApi.getPort(this));
         new AlertDialog.Builder(this)
             .setTitle(getString(R.string.host_port))
             .setView(input)
             .setPositiveButton(getString(R.string.connect), (d, w) -> {
-                String raw = input.getText().toString().trim().replace("http://", "");
+                String raw = input.getText().toString().trim().replace("https://", "");
                 String ip = raw;
                 int port = PcApi.DEFAULT_PORT;
                 int c = raw.indexOf(':');
@@ -1017,7 +1027,7 @@ public class MainActivity extends Activity {
                     ip = raw.substring(0, c);
                     try { port = Integer.parseInt(raw.substring(c + 1)); } catch (NumberFormatException invalid) { port = 0; }
                 }
-                if (!ip.matches("[a-zA-Z0-9][a-zA-Z0-9.-]*") || port < 1 || port > 65535) {
+                if (!ip.matches("[a-zA-Z0-9][a-zA-Z0-9.-]*") || port != SecureLink.PORT) {
                     toast(getString(R.string.bad_host));
                     return;
                 }
@@ -1046,12 +1056,7 @@ public class MainActivity extends Activity {
             } catch (Exception unavailable) {
                 ui.post(() -> {
                     if (!host.isCurrent(this) || isFinishing()) return;
-                    if (!host.pin.isEmpty()) { toast(getString(R.string.tls_missing)); return; }
-                    new AlertDialog.Builder(this)
-                        .setTitle(R.string.tls_missing)
-                        .setMessage(R.string.legacy_notice)
-                        .setPositiveButton(R.string.legacy_connect, (d,w) -> enterPin(host))
-                        .setNegativeButton(R.string.cancel, null).show();
+                    toast(getString(R.string.tls_missing));
                 });
             }
         }).start();

@@ -16,7 +16,7 @@ use std::thread;
 use std::time::Duration;
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
-const DEFAULT_PORT: u16 = 9520;
+const DEFAULT_PORT: u16 = 9524;
 const MAX_CONCURRENT_REQUESTS: usize = 32;
 const MAX_INPUT_TEXT_BYTES: usize = 4096;
 
@@ -100,7 +100,9 @@ fn is_json_content_type(req: &Request) -> bool {
     false
 }
 
-fn with_security_headers(resp: Response<std::io::Cursor<Vec<u8>>>) -> Response<std::io::Cursor<Vec<u8>>> {
+fn with_security_headers(
+    resp: Response<std::io::Cursor<Vec<u8>>>,
+) -> Response<std::io::Cursor<Vec<u8>>> {
     resp.with_header(Header::from_bytes("X-Content-Type-Options", "nosniff").unwrap())
         .with_header(Header::from_bytes("X-Frame-Options", "DENY").unwrap())
         .with_header(Header::from_bytes("Referrer-Policy", "no-referrer").unwrap())
@@ -231,7 +233,13 @@ fn json_resp<T: Serialize>(status: u16, val: &T) -> Response<std::io::Cursor<Vec
 }
 
 fn json_err(status: u16, msg: impl Into<String>) -> Response<std::io::Cursor<Vec<u8>>> {
-    json_resp(status, &ErrResp { ok: false, error: msg.into() })
+    json_resp(
+        status,
+        &ErrResp {
+            ok: false,
+            error: msg.into(),
+        },
+    )
 }
 
 fn query_param<'a>(query: &'a str, key: &str) -> Option<&'a str> {
@@ -273,7 +281,8 @@ struct PairFailures(Vec<(std::net::IpAddr, std::time::Instant)>);
 
 impl PairFailures {
     fn blocked(&mut self, ip: std::net::IpAddr, now: std::time::Instant) -> bool {
-        self.0.retain(|(_, t)| now.saturating_duration_since(*t) < Duration::from_secs(60));
+        self.0
+            .retain(|(_, t)| now.saturating_duration_since(*t) < Duration::from_secs(60));
         self.0.len() >= 1024 || self.0.iter().filter(|(peer, _)| *peer == ip).count() >= 5
     }
 }
@@ -399,7 +408,7 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>, hostname: &str) {
                     name: "Bloody Remote",
                     hostname: ffi::get_hostname(),
                     platform: ffi::get_platform_id(),
-                    version: "1.2.4-rust",
+                    version: "1.2.5-rust",
                     screen_width: ffi::screen_width(),
                     screen_height: ffi::screen_height(),
                     udp_port: 9522,
@@ -632,6 +641,7 @@ fn main() {
     let (port, no_tray, usb_only) = resolve_args();
     let pin = format_pin(rand::rngs::OsRng.gen_range(0..1_000_000));
 
+    ffi::start_tls(port);
     if !usb_only {
         ffi::start_udp_services(port);
     }
@@ -643,15 +653,18 @@ fn main() {
     let plat = ffi::get_platform_id();
     let lan_ip = ffi::get_lan_ip();
 
-    ffi::log_line(&format!("=== Bloody Remote Server v1.2.4-rust ({plat}) - {host} ==="));
-    let bind_addr = if usb_only {
-        ffi::log_line(&format!("USB only: http://127.0.0.1:{port} (LAN services disabled)"));
-        format!("127.0.0.1:{port}")
+    ffi::log_line(&format!(
+        "=== Bloody Remote Server v1.2.5-rust ({plat}) - {host} ==="
+    ));
+    let bind_addr = format!("127.0.0.1:{port}");
+    if usb_only {
+        ffi::log_line(&format!("TLS only:      https://127.0.0.1:9523 (internal HTTP loopback {port}, LAN services disabled)"));
     } else {
-        ffi::log_line(&format!("HTTP/PWA:      http://{lan_ip}:{port} (listening on 0.0.0.0:{port})"));
+        ffi::log_line(&format!(
+            "TLS/PWA:       https://{lan_ip}:9523 (internal HTTP loopback {port})"
+        ));
         ffi::log_line("LAN Discovery: UDP 9521 | Fast Input: UDP 9522");
-        format!("0.0.0.0:{port}")
-    };
+    }
     println!("Pairing PIN:   {pin}");
 
     let auth = Arc::new(Mutex::new(AuthState::new_with_pin(pin)));

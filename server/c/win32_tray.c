@@ -261,7 +261,7 @@ static void t_cappend_2d(char* dst, size_t* pos, size_t cap, uint32_t v) {
     }
 }
 
-static volatile uint16_t g_tray_port = 9520;
+static volatile uint16_t g_tray_port = 9524;
 static char g_tray_pin[16] = "000000";
 static volatile int32_t g_active_conns = 0;
 static volatile int32_t g_total_paired = 0;
@@ -385,8 +385,7 @@ static void open_url_ascii(const char* url) {
 static void open_manager_url(const char* hash) {
     char url[128];
     size_t p = 0;
-    t_cappend(url, &p, sizeof(url), "http://localhost:");
-    t_cappend_u32(url, &p, sizeof(url), (uint32_t)g_tray_port);
+    t_cappend(url, &p, sizeof(url), "https://localhost:9523");
     t_cappend(url, &p, sizeof(url), hash);
     open_url_ascii(url);
 }

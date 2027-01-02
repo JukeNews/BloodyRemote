@@ -245,6 +245,7 @@ struct SystemTab: View {
     @Binding var showConnect: Bool
     @Binding var pinSheet: Bool
     @State private var mac = ""
+    @State private var shutdownConfirm = false
     @AppStorage("language") private var language = defaultLanguage
 
     var body: some View {
@@ -275,6 +276,8 @@ struct SystemTab: View {
                     sysBtn("Sleep") { api.runAction("power:sleep") }
                     sysBtn("Hibernate") { api.runAction("power:hibernate") }
                 }
+                Button("Shut Down") { shutdownConfirm = true }
+                    .buttonStyle(.borderedProminent).tint(.red)
                 HStack(spacing: 8) {
                     TextField("MAC AA:BB:CC:DD:EE:FF", text: $mac).textFieldStyle(.roundedBorder)
                     Button("Wake-on-LAN") { api.saveMac(mac); _ = api.sendWakeOnLan(mac: mac) }
@@ -310,6 +313,12 @@ struct SystemTab: View {
         }
         .background(kObsidian)
         .onAppear { mac = api.wolMac }
+        .alert("Shut down the computer?", isPresented: $shutdownConfirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Shut Down", role: .destructive) { api.runAction("power:shutdown") }
+        } message: {
+            Text("Unsaved work may be lost.")
+        }
     }
 
     private func sysBtn(_ t: String, action: @escaping () -> Void) -> some View {
@@ -341,7 +350,7 @@ struct ConnectSheet: View {
                 Section("Manual IP") {
                     TextField("192.168.x.x", text: $manualIp)
                     Button("Connect") {
-                        api.saveHost(ip: manualIp, port: 9520, name: manualIp)
+                        api.saveHost(ip: manualIp, port: 9523, name: manualIp)
                         Task { await api.refreshHealth() }
                         dismiss()
                     }

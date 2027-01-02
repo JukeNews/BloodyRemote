@@ -111,12 +111,12 @@ pub fn builtin_remotes() -> Vec<RemoteDef> {
         id: "power",
         name: "Power & System",
         category: "system",
-        description: "Lock, display off, sleep, hibernate, and log off",
+        description: "Lock, display off, sleep, hibernate, log off, and safely shut down",
         kind: "grid",
         rows: [
             RemoteRow { buttons: [b("Lock PC", "power:lock"), b("Monitor Off", "power:monitor_off")] },
             RemoteRow { buttons: [b("Sleep", "power:sleep"), b("Hibernate", "power:hibernate")] },
-            RemoteRow { buttons: [b("Log Off", "power:logoff")] },
+            RemoteRow { buttons: [b("Log Off", "power:logoff"), b("Shut Down", "power:shutdown")] },
         ],
     })
 

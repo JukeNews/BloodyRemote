@@ -1,6 +1,6 @@
 namespace pc_remote
 
-pub const DEFAULT_PORT: u16 = 9520u16
+pub const DEFAULT_PORT: u16 = 9524u16
 const ACTIVE_WINDOW_NS: u64 = 60_000_000_000u64
 
 priv fn resolve_port() -> u16 needs { std.sys.Env } {
@@ -299,7 +299,7 @@ pub layer PcRemoteApp: http.App needs { ServerState, Win32Input, std.sys.Fs } {
                 name: "Bloody Remote",
                 hostname: get_hostname(),
                 platform: get_platform_id(),
-                version: "1.2.4",
+                version: "1.2.5",
                 screen_width: Win32Input.screen_width(),
                 screen_height: Win32Input.screen_height(),
                 udp_port: 9522u16,
@@ -446,6 +446,7 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
         let pin = format_pin(pin_num)
 
         provide { Win32Input } {
+            let _ = Win32Input.start_tls(port)
             if !usb_only {
                 let _ = Win32Input.start_udp_services(port)
             }
@@ -456,11 +457,11 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
             let plat = get_platform_id()
             let lan_ip = get_lan_ip()
 
-            let _ = log_line("=== Bloody Remote Server v1.2.4 (${plat}) - ${host} ===")
+            let _ = log_line("=== Bloody Remote Server v1.2.5 (${plat}) - ${host} ===")
             if usb_only {
-                let _ = log_line("USB only: http://127.0.0.1:${port} (LAN services disabled)")
+                let _ = log_line("TLS only:      https://127.0.0.1:9523 (internal HTTP loopback ${port}, LAN services disabled)")
             } else {
-                let _ = log_line("HTTP/PWA:      http://${lan_ip}:${port} (listening on 0.0.0.0:${port})")
+                let _ = log_line("TLS/PWA:       https://${lan_ip}:9523 (internal HTTP loopback ${port})")
                 let _ = log_line("LAN Discovery: UDP 9521 | Fast Input: UDP 9522")
             }
             std.sys.Stdio.write_out("Pairing PIN:   ${pin}\n") catch { std.sys.IoError { .. } => { let _ = log_line("Console output unavailable.") } }
@@ -468,7 +469,7 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict, std.os.Errno } {
             let auth = std.sync.Shared.new_mutex(AuthState.new_with_pin(move pin))
             defer std.sync.Shared.release_mutex(move auth)
             let opts = http.ServeOptions {
-                addr: if usb_only { http.LOOPBACK } else { http.ANY_ADDR },
+                addr: http.LOOPBACK,
             }
             let auth_ref = auth.share()
             defer std.sync.Shared.release_mutex(move auth_ref)

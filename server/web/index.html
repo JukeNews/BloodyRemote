@@ -196,7 +196,7 @@
       <h2 class="group-label">PC power</h2>
       <div class="row"><button class="btn" onclick="runPower('lock')">Lock PC</button><button class="btn" onclick="runPower('monitor_off')">Monitor Off</button></div>
       <div class="row"><button class="btn" onclick="runPower('sleep')">Sleep</button><button class="btn" onclick="runPower('hibernate')">Hibernate</button></div>
-      <div class="row"><button class="btn danger" onclick="runPower('logoff')">Log Off</button></div>
+      <div class="row"><button class="btn danger" onclick="runPower('logoff')">Log Off</button><button class="btn danger" onclick="runPower('shutdown')">Shut Down</button></div>
     </div>
     <h2 class="group-label">Optional support</h2>
     <a class="kofi-card" href="https://gofund.me/267a0abd9" target="_blank" rel="noopener noreferrer" style="margin-bottom:8px;">
@@ -456,7 +456,10 @@ async function sendText() {
   await api('/api/input/text', { text: el.value });
   el.value = '';
 }
-async function runPower(action) { haptic(); await api('/api/power', { action }); }
+async function runPower(action) {
+  if (action === 'shutdown' && !confirm('Shut down the computer now? Unsaved work may be lost.')) return;
+  haptic(); await api('/api/power', { action });
+}
 
 async function pullClipboard() {
   const res = await api('/api/clipboard', undefined, 'GET');

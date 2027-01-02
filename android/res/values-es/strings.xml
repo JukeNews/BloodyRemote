@@ -62,6 +62,8 @@
     <string name="hibernate">Hibernar</string>
     <string name="wake">Encender por red</string>
     <string name="logoff">Cerrar sesión</string>
+    <string name="shutdown">Apagar</string>
+    <string name="shutdown_confirm">¿Apagar el equipo ahora? Es posible que se pierda el trabajo sin guardar.</string>
     <string name="ir">Infrarrojo</string>
     <string name="nfc">Etiquetas NFC</string>
     <string name="volume_buttons">Usar los botones de volumen del teléfono para controlar la PC</string>
@@ -191,6 +193,4 @@
     <string name="verify_tls">Compara este código con TLS en el menú de la bandeja de Windows antes de introducir el PIN.\n\n%1$s</string>
     <string name="matches_pc">Coinciden</string>
     <string name="tls_missing">Conexión cifrada no disponible</string>
-    <string name="legacy_notice">Los servidores antiguos usan HTTP y UDP sin cifrar. Continúa solo en una red de confianza si esperas una conexión sin cifrar.</string>
-    <string name="legacy_connect">Usar sin cifrar</string>
 </resources>

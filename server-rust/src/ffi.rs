@@ -19,6 +19,7 @@ extern "C" {
     fn pcr_clipboard_set(utf8: *const u8, len: usize) -> i32;
     fn pcr_hostname(out_utf8: *mut u8, max_len: i32) -> i32;
     fn pcr_start_udp_services(http_port: u16) -> i32;
+    fn pcr_start_tls(http_port: u16) -> i32;
     fn pcr_udp_register_token(tok: *const u8, len: usize) -> i32;
     fn pcr_is_text_cursor() -> i32;
     fn pcr_is_paused() -> i32;
@@ -76,7 +77,9 @@ pub fn shell_open(target: &str) -> i32 {
     unsafe { pcr_shell_open(target.as_ptr(), target.len()) }
 }
 pub fn capture_screen_rgba(out_rgba: &mut [u8], dst_w: i32, dst_h: i32) -> bool {
-    let needed = (dst_w as usize).saturating_mul(dst_h as usize).saturating_mul(4);
+    let needed = (dst_w as usize)
+        .saturating_mul(dst_h as usize)
+        .saturating_mul(4);
     if out_rgba.len() < needed {
         return false;
     }
@@ -128,6 +131,11 @@ pub fn get_home_dir() -> String {
 pub fn start_udp_services(http_port: u16) {
     unsafe {
         let _ = pcr_start_udp_services(http_port);
+    }
+}
+pub fn start_tls(http_port: u16) {
+    unsafe {
+        let _ = pcr_start_tls(http_port);
     }
 }
 pub fn register_udp_token(tok: &str) {
@@ -218,6 +226,7 @@ pub fn lookup_power(name: &str) -> i32 {
         "hibernate" => 3,
         "monitor_off" => 4,
         "logoff" => 5,
+        "shutdown" => 6,
         _ => 0,
     }
 }
@@ -240,6 +249,7 @@ mod tests {
         assert_eq!(lookup_vk("enter"), Some(0x0D));
         assert_eq!(lookup_vk("nonexistent"), None);
         assert_eq!(lookup_power("lock"), 1);
+        assert_eq!(lookup_power("shutdown"), 6);
         assert_eq!(lookup_power("unknown"), 0);
     }
 }

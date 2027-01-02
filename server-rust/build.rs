@@ -23,7 +23,10 @@ fn main() {
             .file("../server/c/win32_update.c")
             .compile("pcr_platform");
 
-        for lib in ["user32", "powrprof", "gdi32", "shell32", "kernel32", "ws2_32", "winhttp", "bcrypt", "advapi32"] {
+        for lib in [
+            "user32", "powrprof", "gdi32", "shell32", "kernel32", "ws2_32", "winhttp", "bcrypt",
+            "advapi32",
+        ] {
             println!("cargo:rustc-link-lib={lib}");
         }
         if profile == "release" && target_env == "msvc" {
@@ -37,7 +40,12 @@ fn main() {
             .file("../server/c/macos_tray.m")
             .compile("pcr_platform");
 
-        for fw in ["CoreGraphics", "ApplicationServices", "AppKit", "Foundation"] {
+        for fw in [
+            "CoreGraphics",
+            "ApplicationServices",
+            "AppKit",
+            "Foundation",
+        ] {
             println!("cargo:rustc-link-lib=framework={fw}");
         }
         println!("cargo:rustc-link-arg=-pthread");

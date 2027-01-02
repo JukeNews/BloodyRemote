@@ -398,6 +398,7 @@ int32_t pcr_power_action(int32_t kind) {
     if (kind == 3) return system("systemctl hibernate >/dev/null 2>&1") == 0 ? 1 : 0;
     if (kind == 4) return system("xset dpms force off >/dev/null 2>&1 || wlr-randr --output HDMI-A-1 --off >/dev/null 2>&1 || vcgencmd display_power 0 >/dev/null 2>&1") == 0 ? 1 : 0;
     if (kind == 5) return system("loginctl terminate-user \"$USER\" >/dev/null 2>&1") == 0 ? 1 : 0;
+    if (kind == 6) return system("systemctl poweroff >/dev/null 2>&1") == 0 ? 1 : 0;
     return 0;
 }
 
@@ -613,7 +614,7 @@ int32_t pcr_lan_ip(uint8_t* out_utf8, int32_t max_len) {
 #define MAX_UDP_TOKENS 32
 static char g_udp_tokens[MAX_UDP_TOKENS][65];
 static volatile int32_t g_udp_token_count = 0;
-static volatile uint16_t g_http_port = 9520;
+static volatile uint16_t g_http_port = 9524;
 static volatile int32_t g_udp_started = 0;
 
 extern void br_start(uint16_t);
@@ -665,8 +666,8 @@ static void* discovery_thread(void* arg) {
         if (r >= 16 && strncmp(buf, "PCREMOTE_DISCOVER", 17) == 0) {
             char reply[320];
             int n = snprintf(reply, sizeof(reply),
-                "{\"service\":\"pc-remote\",\"name\":\"%s\",\"port\":%u,\"udp_port\":9522,\"version\":\"1.2.4\",\"platform\":\"linux\"}",
-                host, (unsigned)g_http_port);
+                "{\"service\":\"pc-remote\",\"name\":\"%s\",\"port\":%u,\"udp_port\":9522,\"version\":\"1.2.5\",\"platform\":\"linux\"}",
+                host, 9523u);
             if (n > 0) sendto(s, reply, (size_t)n, 0, (struct sockaddr*)&from, flen);
         }
     }
@@ -723,5 +724,10 @@ int32_t pcr_start_udp_services(uint16_t http_port) {
     pthread_create(&t2, NULL, fast_input_thread, NULL);
     pthread_detach(t2);
     g_udp_started = 1;
+    return 1;
+}
+
+int32_t pcr_start_tls(uint16_t http_port) {
+    br_start(http_port);
     return 1;
 }

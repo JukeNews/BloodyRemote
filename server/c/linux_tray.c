@@ -25,7 +25,7 @@ extern int32_t pcr_shell_open(const uint8_t* utf8, size_t len);
 static char g_log_path[512] = {0};
 static char g_icon_path[512] = {0};
 static char g_tray_pin[16] = "000000";
-static volatile uint16_t g_tray_port = 9520;
+static volatile uint16_t g_tray_port = 9524;
 static volatile int32_t g_active_conns = 0;
 static volatile int32_t g_total_paired = 0;
 static volatile int32_t g_tray_started = 0;
@@ -90,14 +90,14 @@ static void on_toggle_pause(void* w, void* d) {
 static void on_manager(void* w, void* d) {
     (void)w; (void)d;
     char url[128];
-    snprintf(url, sizeof(url), "http://localhost:%u/", (unsigned)g_tray_port);
+    snprintf(url, sizeof(url), "https://localhost:9523/");
     open_url_str(url);
 }
 
 static void on_client(void* w, void* d) {
     (void)w; (void)d;
     char url[128];
-    snprintf(url, sizeof(url), "http://localhost:%u/#pad", (unsigned)g_tray_port);
+    snprintf(url, sizeof(url), "https://localhost:9523/#pad");
     open_url_str(url);
 }
 

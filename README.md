@@ -8,17 +8,17 @@ Use your phone as a trackpad, keyboard, or live screen for a PC on your local ne
 
 It only took me 6 gorillion tokens and $9000.
 
-**[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-android-v1.2.4.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-windows-x64-v1.2.4.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/SHA256SUMS.txt)
+**[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.5/bloody-remote-android-v1.2.5.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.5/bloody-remote-windows-x64-v1.2.5.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.5/SHA256SUMS.txt)
 
 ## Pair your phone
 
 1. **On Windows**, extract the ZIP and start either the Blood or Rust EXE. Run one at a time. Keep the `web` and `assets` folders beside it for browser access. For other hosts, see [Build from source](#build-from-source).
 2. **On Android 8 or newer**, open the downloaded APK and tap **Install**. On the same trusted Wi-Fi network, open Bloody Remote, tap **Connect**, and select your PC.
-3. On Android or iOS, check the host tray menu or terminal. Compare all five TLS groups with the phone before tapping **Codes match**. Cancel if they differ. Re-pair after restarting the host, which generates a new certificate. Enter the six-digit PIN from the host. On Windows, hover over the tray icon or choose **Copy Pairing PIN** from its menu. If discovery misses your PC, use **Enter IP manually** and the host address, e.g. `192.168.1.10:9520`.
+3. On Android or iOS, check the host tray menu or terminal. Compare all five TLS groups with the phone before tapping **Codes match**. Cancel if they differ. Re-pair after restarting the host, which generates a new certificate. Enter the six-digit PIN from the host. On Windows, hover over the tray icon or choose **Copy Pairing PIN** from its menu. If discovery misses your PC, use **Enter IP manually** and the TLS host address, e.g. `192.168.1.10:9523`.
 
 For **browser access**, go directly to `https://<PC-address>:9523`. The certificate is self-signed and changes on each host restart. Inspect its SHA-256 fingerprint and compare the first 20 hex digits with the five TLS groups on the host before accepting. If the browser cannot show the fingerprint or blocks the certificate, use the native client. A plain HTTP link can be modified before the browser upgrades it.
 
-Allow TCP 9523 on your trusted LAN. The native Android and iOS apps pin the certificate, use HTTPS for pairing, clipboard, commands and screen frames, and encrypt fast input on UDP 9522 using AES-256-GCM with replay rejection. Browser controls use HTTPS. Discovery, Wake-on-LAN and legacy HTTP/UDP endpoints remain unencrypted. Keep ports off the public Internet.
+Allow TCP 9523 on your trusted LAN. The native Android and iOS apps pin the certificate, use HTTPS for pairing, clipboard, commands and screen frames, and encrypt fast input on UDP 9522 using AES-256-GCM with replay rejection. Browser controls use HTTPS. The internal HTTP backend is loopback-only and cannot be reached from the LAN. Discovery and Wake-on-LAN carry only bootstrap metadata and magic packets. Keep ports off the public Internet.
 
 Download the Rust host archive for Linux x64, Linux ARM64 or Apple Silicon from [Releases](https://github.com/JukeNews/BloodyRemote/releases/latest). Extract it and run `./bloody-remote-server` beside `web` and `assets`. The unsigned iOS build requires signing before installation. These platforms update manually. Building the Blood host on Unix now also requires Cargo, CMake and a C compiler.
 
@@ -39,12 +39,12 @@ Both check GitHub automatically once a day while in use. Turn off automatic chec
 
 ## Downloads
 
-| v1.2.4 | What you get |
+| v1.2.5 | What you get |
 | --- | --- |
-| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-android-v1.2.4.apk) | Native client for Android 8+ (build 12). Debug-signed APK for sideloading. |
-| [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-windows-x64-v1.2.4.zip) | Both host options, web client and icons. Extract before launching. |
-| [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
-| [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.4.apk` or `sha256sum`. |
+| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.5/bloody-remote-android-v1.2.5.apk) | Native client for Android 8+ (build 13). Debug-signed APK for sideloading. |
+| [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.5/bloody-remote-windows-x64-v1.2.5.zip) | Both host options, web client and icons. Extract before launching. |
+| [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.5/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.5/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
+| [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.5/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.5.apk` or `sha256sum`. |
 
 https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
 
@@ -63,7 +63,7 @@ https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
    - **Shared Protocol**:
      - **LAN Auto-Discovery** (UDP `9521`) — broadcasts hostname, port, and OS platform
      - **Sub-1ms Authenticated UDP Input Fast-Path** (UDP `9522`)
-     - **HTTP + Installable Mobile Web PWA** (TCP `9520`) — instant zero-install client for iOS, Android, and desktop browsers
+     - **HTTPS + Installable Mobile Web PWA** (TCP `9523`) — instant zero-install client for iOS, Android, and desktop browsers
      - **6-digit PIN Pairing** with SHA-256 hashed device tokens
      - **Live Screen Mirroring**: Dynamic `?w=1280&q=72` JPEG capture + `is_text_cursor` metadata for Auto-KB
      - **12 Built-in Remotes** + **Bidirectional Clipboard Sync** + **Cross-Platform File Browser**
@@ -147,7 +147,7 @@ cargo build --release
 
 ### Android APK
 
-The [prebuilt APK](#downloads) installs directly. With ADB, use `adb install -r bloody-remote-android-v1.2.4.apk`.
+The [prebuilt APK](#downloads) installs directly. With ADB, use `adb install -r bloody-remote-android-v1.2.5.apk`.
 
 To build locally, use PowerShell 7, JDK 17 or later, Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` if needed.
 
@@ -175,12 +175,12 @@ open BloodyRemote.xcodeproj
 
 ## Security Model
 - All control, file, clipboard, and screen-mirror endpoints require a paired device bearer token (`Authorization: Bearer <token>`).
-- The HTTP host checks SHA-256 token hashes. The UDP input service registers active tokens separately. The Android app clears its pairing when you change host or port.
+- The TLS host checks SHA-256 token hashes. The encrypted UDP input service registers active tokens separately. The Android app clears its pairing when you change host or port.
 - The host logs the pairing PIN. Keep host logs private. Pair only devices you trust, since a paired device can see your screen and control the PC.
 
 ## USB-only testing on Android
 
-Launch the Windows server with `--usb-only --port 19529` to bind HTTP to loopback and disable LAN discovery and UDP input. Then run `adb -d reverse tcp:19529 tcp:19529` for the authorized USB device. Open `http://127.0.0.1:19529` on that phone and pair normally. Remove the mapping with `adb -d reverse --remove tcp:19529` when done. This mode does not isolate other local PC processes.
+Launch the Windows server with `--usb-only --port 19529` to bind the internal HTTP backend to loopback and disable LAN discovery and UDP input. Then run `adb -d reverse tcp:9523 tcp:9523` for the authorized USB device. Open `https://127.0.0.1:9523` on that phone and pair after comparing the certificate fingerprint. Remove the mapping with `adb -d reverse --remove tcp:9523` when done. This mode does not isolate other local PC processes.
 
 ## Support
 

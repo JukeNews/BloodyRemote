@@ -1,7 +1,7 @@
 Package {
     name: "pc_remote"
     toolchain: "0.0.30"
-    version: "1.2.4"
+    version: "1.2.5"
     entry: "pc_remote.main"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }

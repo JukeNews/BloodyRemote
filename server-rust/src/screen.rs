@@ -33,6 +33,7 @@ pub fn capture_jpeg(max_w: i32, quality: u8) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity((dst_w as usize) * (dst_h as usize) / 2);
     let mut enc = Encoder::new(&mut out, quality);
     enc.set_sampling_factor(SamplingFactor::F_2_2);
-    enc.encode(&rgba, dst_w as u16, dst_h as u16, ColorType::Rgba).ok()?;
+    enc.encode(&rgba, dst_w as u16, dst_h as u16, ColorType::Rgba)
+        .ok()?;
     Some(out)
 }

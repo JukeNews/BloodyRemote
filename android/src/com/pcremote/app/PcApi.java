@@ -28,7 +28,7 @@ public final class PcApi {
     public static final String KEY_MAC = "wol_mac";
     public static final String KEY_VOL_HW = "hw_volume_keys";
     public static final String DEFAULT_IP = "";
-    public static final int DEFAULT_PORT = 9520;
+    public static final int DEFAULT_PORT = SecureLink.PORT;
     public static final int DISCOVERY_PORT = 9521;
     public static final int UDP_INPUT_PORT = 9522;
 
@@ -50,7 +50,10 @@ public final class PcApi {
     }
 
     public static String getIp(Context ctx) { return prefs(ctx).getString(KEY_HOST_IP, DEFAULT_IP); }
-    public static int getPort(Context ctx) { return prefs(ctx).getInt(KEY_PORT, DEFAULT_PORT); }
+    public static int getPort(Context ctx) {
+        int port = prefs(ctx).getInt(KEY_PORT, DEFAULT_PORT);
+        return port == 9520 ? DEFAULT_PORT : port;
+    }
     public static String getPcName(Context ctx) { return prefs(ctx).getString(KEY_NAME, "Bloody Remote"); }
     private static final String CERT = "tls_pin";
     private static String binding(String ip, int port, String pin) {
@@ -64,11 +67,7 @@ public final class PcApi {
         String host = binding(getIp(ctx), getPort(ctx), pin);
         try {
             if (data.startsWith("v1.")) return PairingStore.read(data, host);
-            // Only legacy pairings had unencrypted token storage.
-            if (pin.isEmpty() && data.matches("[a-f0-9]{64}")) {
-                prefs(ctx).edit().putString(KEY_TOKEN, PairingStore.seal(data, host)).apply();
-                return data;
-            }
+            prefs(ctx).edit().remove(KEY_TOKEN).remove(CERT).apply();
         } catch (Exception unavailable) { /* Re-pair if the keystore was reset. */ }
         return "";
     }
@@ -102,8 +101,8 @@ public final class PcApi {
 
         HttpURLConnection open(String path) throws Exception {
             if (ip.isEmpty()) throw new java.io.IOException("Select a PC first");
-            URL url = pin.isEmpty() ? new URL("http", ip, port, path)
-                : new URL("https", ip, SecureLink.PORT, path);
+            if (pin.isEmpty()) throw new java.io.IOException("Verify the host certificate first");
+            URL url = new URL("https", ip, SecureLink.PORT, path);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection(java.net.Proxy.NO_PROXY);
             if (!pin.isEmpty()) SecureLink.configure((javax.net.ssl.HttpsURLConnection) conn, ip, pin);
             conn.setInstanceFollowRedirects(false);
@@ -165,9 +164,7 @@ public final class PcApi {
                 if (sharedUdpSocket == null || sharedUdpSocket.isClosed()) {
                     sharedUdpSocket = new DatagramSocket();
                 }
-                byte[] data = host.pin.isEmpty()
-                    ? (kind + ":" + tok + ":" + a + ":" + b).getBytes(StandardCharsets.UTF_8)
-                    : SecureLink.packet(tok, kind, a, b, System.currentTimeMillis() * 1000000L);
+                byte[] data = SecureLink.packet(tok, kind, a, b, System.currentTimeMillis() * 1000000L);
                 DatagramPacket pkt = new DatagramPacket(data, data.length, InetAddress.getByName(ip), UDP_INPUT_PORT);
                 sharedUdpSocket.send(pkt);
             } catch (Exception ignored) {}

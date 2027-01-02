@@ -25,9 +25,9 @@ pub struct OpenFileReq {
 }
 
 const BLOCKED_OPEN_EXTS: &[&str] = &[
-    "exe", "bat", "cmd", "com", "msi", "msp", "ps1", "psm1", "vbs", "vbe",
-    "js", "jse", "wsf", "wsh", "scr", "hta", "cpl", "pif", "reg", "lnk",
-    "sh", "bash", "zsh", "csh", "desktop", "command", "app",
+    "exe", "bat", "cmd", "com", "msi", "msp", "ps1", "psm1", "vbs", "vbe", "js", "jse", "wsf",
+    "wsh", "scr", "hta", "cpl", "pif", "reg", "lnk", "sh", "bash", "zsh", "csh", "desktop",
+    "command", "app",
 ];
 
 /// Rejects UNC/network paths, URI schemes, and executable/script files.
@@ -135,9 +135,17 @@ pub fn list_directory(dir_path: &str) -> FilesResp {
         let name = item.file_name().to_string_lossy().into_owned();
         let full = item.path().to_string_lossy().into_owned();
         let is_dir = item.file_type().map(|t| t.is_dir()).unwrap_or(false);
-        entries.push(FileEntry { name, path: full, is_dir });
+        entries.push(FileEntry {
+            name,
+            path: full,
+            is_dir,
+        });
     }
-    entries.sort_by(|a, b| b.is_dir.cmp(&a.is_dir).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    entries.sort_by(|a, b| {
+        b.is_dir
+            .cmp(&a.is_dir)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
 
     let parent = Path::new(dir_path)
         .parent()

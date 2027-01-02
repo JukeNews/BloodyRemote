@@ -38,7 +38,7 @@ struct FileEntry: Codable, Identifiable {
 @MainActor
 final class PcApi: ObservableObject {
     @Published var hostIp: String = UserDefaults.standard.string(forKey: "pcr_ip") ?? ""
-    @Published var hostPort: Int = UserDefaults.standard.integer(forKey: "pcr_port") == 0 ? 9520 : UserDefaults.standard.integer(forKey: "pcr_port")
+    @Published var hostPort: Int = UserDefaults.standard.integer(forKey: "pcr_port") == 0 ? 9523 : UserDefaults.standard.integer(forKey: "pcr_port")
     @Published var hostName: String = UserDefaults.standard.string(forKey: "pcr_name") ?? "Bloody Remote"
     @Published var token: String = ""
     @Published var wolMac: String = UserDefaults.standard.string(forKey: "pcr_mac") ?? ""
@@ -109,8 +109,6 @@ final class PcApi: ObservableObject {
 
     func sendUdpInput(kind: Character, a: Int, b: Int) {
         guard token.count == 64 else {
-            if kind == "M" { Task { await post("/api/input/mouse/move", ["dx": a, "dy": b]) } }
-            else if kind == "S" { Task { await post("/api/input/mouse/scroll", ["dx": a, "dy": b]) } }
             return
         }
         if udpConn == nil || udpHostKey != hostIp {
@@ -163,7 +161,7 @@ final class PcApi: ObservableObject {
                        (j["service"] as? String) == "pc-remote" {
                         let ip = String(cString: inet_ntoa(from.sin_addr))
                         let name = (j["name"] as? String) ?? ip
-                        let port = (j["port"] as? Int) ?? 9520
+                        let port = (j["port"] as? Int) ?? 9523
                         let plat = (j["platform"] as? String) ?? "pc"
                         let h = DiscoveredHost(id: "\(ip):\(port)", name: name, ip: ip, port: port, platform: plat)
                         if !results.contains(h) { results.append(h) }

@@ -62,6 +62,8 @@
     <string name="hibernate">Hibernate</string>
     <string name="wake">Wake-on-LAN</string>
     <string name="logoff">Log Off</string>
+    <string name="shutdown">Shut Down</string>
+    <string name="shutdown_confirm">Shut down the computer now? Unsaved work may be lost.</string>
     <string name="ir">IR Blaster</string>
     <string name="nfc">NFC Tags</string>
     <string name="volume_buttons">Use phone volume buttons for PC volume</string>
@@ -191,6 +193,4 @@
     <string name="verify_tls">Compare this code with TLS in the Windows tray menu before entering your PIN.\n\n%1$s</string>
     <string name="matches_pc">Codes match</string>
     <string name="tls_missing">Encrypted connection unavailable</string>
-    <string name="legacy_notice">Older hosts use plain HTTP and UDP. Only continue on a trusted network if you expect an unencrypted connection.</string>
-    <string name="legacy_connect">Use unencrypted</string>
 </resources>

@@ -1,4 +1,5 @@
 use ring::{aead, digest, hmac};
+use std::sync::Once;
 use std::{
     net::TcpListener,
     sync::{Arc, Mutex, OnceLock},
@@ -20,16 +21,16 @@ pub extern "C" fn br_label() -> *const std::ffi::c_char {
 // Each host process has a fresh PIN, pairing table and TLS identity.
 #[no_mangle]
 pub extern "C" fn br_start(port: u16) {
-    if port == 9523 {
-        return;
-    }
-    let _ = std::thread::Builder::new()
-        .name("br-tls".into())
-        .spawn(move || {
-            if let Err(e) = listen(port) {
-                eprintln!("TLS unavailable: {e}");
-            }
-        });
+    static START: Once = Once::new();
+    START.call_once(|| {
+        let _ = std::thread::Builder::new()
+            .name("br-tls".into())
+            .spawn(move || {
+                if let Err(e) = listen(port) {
+                    eprintln!("TLS unavailable: {e}");
+                }
+            });
+    });
 }
 
 fn listen(port: u16) -> Result<(), Box<dyn std::error::Error>> {

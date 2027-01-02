@@ -50,6 +50,8 @@ typedef uintptr_t SOCKET;
 #define SC_MONITORPOWER        0xF170u
 #define HWND_BROADCAST         ((HWND)(uintptr_t)0xFFFFu)
 #define EWX_LOGOFF             0x00000000u
+#define EWX_SHUTDOWN           0x00000001u
+#define EWX_POWEROFF           0x00000008u
 
 #define SM_CXSCREEN            0
 #define SM_CYSCREEN            1
@@ -331,6 +333,7 @@ int32_t pcr_power_action(int32_t kind) {
         return 1;
     }
     if (kind == 5) return ExitWindowsEx(EWX_LOGOFF, 0) ? 1 : 0;
+    if (kind == 6) return ExitWindowsEx(EWX_POWEROFF | EWX_SHUTDOWN, 0) ? 1 : 0;
     return 0;
 }
 
@@ -476,7 +479,7 @@ extern int32_t br_input(const char*, int32_t*);
 #define MAX_UDP_TOKENS 32
 static char g_udp_tokens[MAX_UDP_TOKENS][65];
 static volatile int32_t g_udp_token_count = 0;
-static volatile uint16_t g_http_port = 9520;
+static volatile uint16_t g_http_port = 9524;
 static volatile int32_t g_udp_started = 0;
 
 int32_t pcr_udp_register_token(const uint8_t* tok, size_t len) {
@@ -566,8 +569,8 @@ static DWORD __stdcall discovery_thread(void* param) {
             append_str(reply, &p, sizeof(reply), "{\"service\":\"pc-remote\",\"name\":\"");
             append_str(reply, &p, sizeof(reply), host);
             append_str(reply, &p, sizeof(reply), "\",\"port\":");
-            append_u32(reply, &p, sizeof(reply), (uint32_t)g_http_port);
-            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.2.4\",\"platform\":\"windows\"}");
+    append_u32(reply, &p, sizeof(reply), 9523u);
+            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.2.5\",\"platform\":\"windows\"}");
             sendto(s, reply, (int)cstr_len(reply), 0, &from, fromlen);
         }
     }
@@ -633,5 +636,10 @@ int32_t pcr_start_udp_services(uint16_t http_port) {
     CreateThread((void*)0, 0, discovery_thread, (void*)0, 0, (DWORD*)0);
     CreateThread((void*)0, 0, fast_input_thread, (void*)0, 0, (DWORD*)0);
     g_udp_started = 1;
+    return 1;
+}
+
+int32_t pcr_start_tls(uint16_t http_port) {
+    br_start(http_port);
     return 1;
 }
