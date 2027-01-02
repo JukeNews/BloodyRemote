@@ -15,11 +15,14 @@ if (!$header.Contains("#define BR_BUILD $build`n") -and !$header.Contains("#defi
 }
 $names = @('bloody-remote-server-blood-windows-x64.exe', 'bloody-remote-server-rust-windows-x64.exe',
            "bloody-remote-android-v$version.apk")
+. "$PSScriptRoot/android-release-signer.ps1"
+$apkProof = Get-AndroidReleaseProof -Apk (Join-Path $dir $names[2]) -ExpectedVersion $version -ExpectedBuild $build
 $hashes = foreach ($name in $names) {
     $file = Get-Item -LiteralPath (Join-Path $dir $name)
     if ($file.Length -gt 32MB -or $file.Length -lt 1KB) { throw "Unexpected file size for $name" }
     (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 }
+if ($hashes[2] -cne $apkProof.apk_sha256) { throw 'ANDROID_RELEASE_APK_CHANGED: APK no longer matches verified bytes.' }
 # This script never creates or exports a private key.
 $key = [Security.Cryptography.CngKey]::Open('JukeNews.BloodyRemote.Updates.2')
 $rsa = [Security.Cryptography.RSACng]::new($key)

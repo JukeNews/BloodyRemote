@@ -6,6 +6,10 @@ $root = Split-Path -Parent $PSScriptRoot
 [xml]$manifest = Get-Content -Raw -LiteralPath "$root/android/AndroidManifest.xml"
 $build = $manifest.manifest.versionCode
 $dir = (Resolve-Path -LiteralPath $Directory).Path
+. "$PSScriptRoot/android-release-signer.ps1"
+$version = $manifest.manifest.versionName
+if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a numeric release version.' }
+$null = Get-AndroidReleaseProof -Apk (Join-Path $dir "bloody-remote-android-v$version.apk") -ExpectedVersion $version -ExpectedBuild $build
 $scratch = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("br-" + [guid]::NewGuid()))
 $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
