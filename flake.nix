@@ -17,13 +17,27 @@
       # The Linux backend opens desktop libraries dynamically, including on NixOS.
       desktop = with pkgs; [libx11 libxtst libxfixes gtk3 glib libayatana-appindicator];
       helpers = with pkgs; [grim wl-clipboard wtype xclip];
+      transport = pkgs.rustPlatform.buildRustPackage {
+        pname = "br-transport";
+        version = "1.2.4";
+        src = ./transport;
+        cargoLock.lockFile = ./transport/Cargo.lock;
+        nativeBuildInputs = [pkgs.cmake pkgs.perl];
+        dontUseCmakeConfigure = true;
+        installPhase = ''
+          mkdir -p "$out/lib"
+          find target -name libbr_transport.a -exec cp {} "$out/lib/" \;
+        '';
+      };
       server = blood-nix.lib.${system}.buildBloodPackage {
         pname = "bloody-remote-server";
-        version = "1.2.2";
+        version = "1.2.4";
         src = ./server;
         entry = "pc_remote.main";
         doLint = true;
         nativeBuildInputs = [pkgs.makeWrapper];
+        buildInputs = [transport];
+        LIBRARY_PATH = "${transport}/lib";
         # The HTTP routes read web/ and assets/ relative to the working directory.
         postInstall = ''
           data="$out/share/bloody-remote"

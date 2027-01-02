@@ -8,17 +8,19 @@ Use your phone as a trackpad, keyboard, or live screen for a PC on your local ne
 
 It only took me 6 gorillion tokens and $9000.
 
-**[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-android-v1.2.3.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-windows-x64-v1.2.3.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/SHA256SUMS.txt)
+**[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-android-v1.2.4.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-windows-x64-v1.2.4.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/SHA256SUMS.txt)
 
 ## Pair your phone
 
 1. **On Windows**, extract the ZIP and start either the Blood or Rust EXE. Run one at a time. Keep the `web` and `assets` folders beside it for browser access. For other hosts, see [Build from source](#build-from-source).
 2. **On Android 8 or newer**, open the downloaded APK and tap **Install**. On the same trusted Wi-Fi network, open Bloody Remote, tap **Connect**, and select your PC.
-3. On Android with either updated Windows host, right-click the tray icon. Compare all five TLS groups with the phone before tapping **Codes match**. Cancel if they differ. Re-pair after restarting the host, which generates a new certificate. Enter the six-digit PIN from the host. On Windows, hover over the tray icon or choose **Copy Pairing PIN** from its menu. If discovery misses your PC, use **Enter IP manually** and the host address, e.g. `192.168.1.10:9520`.
+3. On Android or iOS, check the host tray menu or terminal. Compare all five TLS groups with the phone before tapping **Codes match**. Cancel if they differ. Re-pair after restarting the host, which generates a new certificate. Enter the six-digit PIN from the host. On Windows, hover over the tray icon or choose **Copy Pairing PIN** from its menu. If discovery misses your PC, use **Enter IP manually** and the host address, e.g. `192.168.1.10:9520`.
 
-For **iPhone or browser access**, open `http://<PC-address>:9520` and pair there. In Safari, use **Share → Add to Home Screen** for a shortcut. Android shows **TLS** on a verified connection. Allow TCP 9523 on your private LAN for encrypted traffic. Pairing, commands, clipboard and screen frames use pinned HTTPS. Input on UDP 9522 uses AES-256-GCM with replay rejection. Android stores the pairing token encrypted using Android Keystore. Discovery and initial health checks are public.
+For **browser access**, go directly to `https://<PC-address>:9523`. The certificate is self-signed and changes on each host restart. Inspect its SHA-256 fingerprint and compare the first 20 hex digits with the five TLS groups on the host before accepting. If the browser cannot show the fingerprint or blocks the certificate, use the native client. A plain HTTP link can be modified before the browser upgrades it.
 
-The browser, iOS, non-Windows hosts and legacy connections still use plain HTTP and UDP. Existing legacy sessions need re-pairing for encryption. If Android warns that encryption is unavailable, cancel and check both versions and the firewall unless you intend to use a legacy host. Keep it on a trusted LAN and avoid port forwarding.
+Allow TCP 9523 on your trusted LAN. The native Android and iOS apps pin the certificate, use HTTPS for pairing, clipboard, commands and screen frames, and encrypt fast input on UDP 9522 using AES-256-GCM with replay rejection. Browser controls use HTTPS. Discovery, Wake-on-LAN and legacy HTTP/UDP endpoints remain unencrypted. Keep ports off the public Internet.
+
+Download the Rust host archive for Linux x64, Linux ARM64 or Apple Silicon from [Releases](https://github.com/JukeNews/BloodyRemote/releases/latest). Extract it and run `./bloody-remote-server` beside `web` and `assets`. The unsigned iOS build requires signing before installation. These platforms update manually. Building the Blood host on Unix now also requires Cargo, CMake and a C compiler.
 
 ## Language
 
@@ -37,12 +39,12 @@ Both check GitHub automatically once a day while in use. Turn off automatic chec
 
 ## Downloads
 
-| v1.2.3 | What you get |
+| v1.2.4 | What you get |
 | --- | --- |
-| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-android-v1.2.3.apk) | Native client for Android 8+ (build 11). Debug-signed APK for sideloading. |
-| [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-windows-x64-v1.2.3.zip) | Both host options, web client and icons. Extract before launching. |
-| [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
-| [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.3.apk` or `sha256sum`. |
+| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-android-v1.2.4.apk) | Native client for Android 8+ (build 12). Debug-signed APK for sideloading. |
+| [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-windows-x64-v1.2.4.zip) | Both host options, web client and icons. Extract before launching. |
+| [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
+| [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.4/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.4.apk` or `sha256sum`. |
 
 https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
 
@@ -73,7 +75,7 @@ https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
    - Wake-on-LAN, IR Blaster, NFC Tag Triggers, Voice Commands, Home Screen Widget, and Launcher Shortcuts
 
 3. **Native iOS Client (`ios/`)** — SwiftUI (iOS 16+) + Web PWA fallback:
-   - **Instant zero-install option:** Open `http://<host-ip>:9520` in Safari → Share → **Add to Home Screen** (includes fullscreen mirror + `Auto-KB`).
+   - **Instant zero-install option:** Open `https://<host-ip>:9523` in Safari → Share → **Add to Home Screen** (includes fullscreen mirror + `Auto-KB`).
    - **Native SwiftUI app (`ios/`):** `Network.framework` UDP 9521 discovery + UDP 9522 fast trackpad + Wake-on-LAN, native `ScreenMirrorView` pinch-zoom & `Auto-KB`, Remotes, Files, and Power. Generate the Xcode project with `cd ios && xcodegen generate`.
 
 <!-- /coderabbit-ai-generated:v1 -->
@@ -145,7 +147,7 @@ cargo build --release
 
 ### Android APK
 
-The [prebuilt APK](#downloads) installs directly. With ADB, use `adb install -r bloody-remote-android-v1.2.3.apk`.
+The [prebuilt APK](#downloads) installs directly. With ADB, use `adb install -r bloody-remote-android-v1.2.4.apk`.
 
 To build locally, use PowerShell 7, JDK 17 or later, Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` if needed.
 
