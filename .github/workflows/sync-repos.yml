@@ -70,11 +70,9 @@ jobs:
             echo "Private is ahead -> pushing main to public repo"
             git push origin "refs/remotes/private/main:refs/heads/main"
           else
-            echo "Branches diverged -> merging private/main into public/main and pushing to both"
-            git checkout -B main "$PUB_SHA"
-            git merge --no-edit "$PRIV_SHA" -m "Sync: merge JukeNews/Bloody-Remote into JukeNews/BloodyRemote"
-            git push origin main
-            git push private main
+            echo "::error::Public and private main have diverged. Refusing to merge or publish automatically."
+            echo "Resolve the divergence explicitly (review which commits may be public), then rerun this workflow."
+            exit 1
           fi
 
           # Sync tags bidirectionally without overwriting existing tags
