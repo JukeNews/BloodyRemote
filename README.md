@@ -159,7 +159,7 @@ The script verifies the package version, signature and alignment. Local builds u
 
 ### Android distribution builds
 
-Android build 11 adds **Get Windows server** under **Connect** and **Settings → Connection**. Choose **Yes** to open the [latest release page](https://github.com/JukeNews/BloodyRemote/releases/latest), **Copy link** to send the address to your PC, or **No** to stay in the app. On Windows, extract the x64 ZIP and run one server.
+Android build 10 added **Get Windows server** under **Connect** and **Settings → Connection**. Choose **Yes** to open the [latest release page](https://github.com/JukeNews/BloodyRemote/releases/latest), **Copy link** to send the address to your PC, or **No** to stay in the app. On Windows, extract the x64 ZIP and run one server.
 
 The GitHub package retains optional support and signed updates. The separate Google Play build uses Play for updates and omits both support cards. See [build and verification instructions](android/DISTRIBUTION.md).
 
