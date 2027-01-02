@@ -18,6 +18,8 @@ for /f "usebackq tokens=*" %%I in (`"%VSWHERE%" -latest -products * -requires Mi
 if not defined VSROOT goto missing
 call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
 :build
+cargo build --locked --release --manifest-path ..\transport\Cargo.toml --target-dir ..\transport\target || exit /b 1
+set "LIB=%CD%\..\transport\target\release;%LIB%"
 "%BLOOD%" check || exit /b 1
 "%BLOOD%" test || exit /b 1
 "%BLOOD%" lint || exit /b 1

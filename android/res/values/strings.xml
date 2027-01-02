@@ -187,4 +187,10 @@
     <string name="notepad">Notepad</string>
     <string name="calculator">Calculator</string>
     <string name="task_manager">Task Manager</string>
+    <string name="verify_pc">Verify PC</string>
+    <string name="verify_tls">Compare this code with TLS in the Windows tray menu before entering your PIN.\n\n%1$s</string>
+    <string name="matches_pc">Codes match</string>
+    <string name="tls_missing">Encrypted connection unavailable</string>
+    <string name="legacy_notice">Older hosts use plain HTTP and UDP. Only continue on a trusted network if you expect an unencrypted connection.</string>
+    <string name="legacy_connect">Use unencrypted</string>
 </resources>

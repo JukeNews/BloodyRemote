@@ -470,6 +470,9 @@ int32_t pcr_home_dir(uint8_t* out_utf8, int32_t max_len) {
 }
 
 // UDP Discovery (port 9521) + Sub-1ms Authenticated UDP Input Fast-Path (port 9522)
+extern void br_start(uint16_t);
+extern void br_register(const uint8_t*, size_t);
+extern int32_t br_input(const char*, int32_t*);
 #define MAX_UDP_TOKENS 32
 static char g_udp_tokens[MAX_UDP_TOKENS][65];
 static volatile int32_t g_udp_token_count = 0;
@@ -482,6 +485,7 @@ int32_t pcr_udp_register_token(const uint8_t* tok, size_t len) {
     if (idx >= MAX_UDP_TOKENS) idx = MAX_UDP_TOKENS - 1;
     for (size_t i = 0; i < 64; i++) g_udp_tokens[idx][i] = (char)tok[i];
     g_udp_tokens[idx][64] = 0;
+    br_register(tok, (size_t)idx);
     if (g_udp_token_count < MAX_UDP_TOKENS) g_udp_token_count = idx + 1;
     return 1;
 }
@@ -563,7 +567,7 @@ static DWORD __stdcall discovery_thread(void* param) {
             append_str(reply, &p, sizeof(reply), host);
             append_str(reply, &p, sizeof(reply), "\",\"port\":");
             append_u32(reply, &p, sizeof(reply), (uint32_t)g_http_port);
-            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.2.2\",\"platform\":\"windows\"}");
+            append_str(reply, &p, sizeof(reply), ",\"udp_port\":9522,\"version\":\"1.2.3\",\"platform\":\"windows\"}");
             sendto(s, reply, (int)cstr_len(reply), 0, &from, fromlen);
         }
     }
@@ -595,6 +599,15 @@ static DWORD __stdcall fast_input_thread(void* param) {
     for (;;) {
         int fromlen = sizeof(from);
         int r = recvfrom(s, buf, sizeof(buf) - 1, 0, &from, &fromlen);
+        if (r == 37) {
+            int32_t fields[3];
+            if (br_input(buf, fields)) {
+                if (fields[0] == 'M') pcr_mouse_move(fields[1], fields[2]);
+                else if (fields[0] == 'S') pcr_mouse_scroll(fields[1], fields[2]);
+                else if (fields[0] == 'B') pcr_mouse_button(fields[1], fields[2]);
+            }
+            continue;
+        }
         if (r < 69) continue;
         buf[r] = 0;
         if (buf[1] != ':' || buf[66] != ':') continue;
@@ -614,6 +627,7 @@ static DWORD __stdcall fast_input_thread(void* param) {
 int32_t pcr_start_udp_services(uint16_t http_port) {
     if (g_udp_started) return 1;
     g_http_port = http_port;
+    br_start(http_port);
     WIN_WSADATA wsa;
     WSAStartup(0x0202, &wsa);
     CreateThread((void*)0, 0, discovery_thread, (void*)0, 0, (DWORD*)0);

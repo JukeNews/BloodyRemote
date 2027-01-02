@@ -187,4 +187,10 @@
     <string name="notepad">Bloc de notas</string>
     <string name="calculator">Calculadora</string>
     <string name="task_manager">Administrador de tareas</string>
+    <string name="verify_pc">Verificar PC</string>
+    <string name="verify_tls">Compara este código con TLS en el menú de la bandeja de Windows antes de introducir el PIN.\n\n%1$s</string>
+    <string name="matches_pc">Coinciden</string>
+    <string name="tls_missing">Conexión cifrada no disponible</string>
+    <string name="legacy_notice">Los servidores antiguos usan HTTP y UDP sin cifrar. Continúa solo en una red de confianza si esperas una conexión sin cifrar.</string>
+    <string name="legacy_connect">Usar sin cifrar</string>
 </resources>

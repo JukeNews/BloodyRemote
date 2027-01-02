@@ -8,15 +8,17 @@ Use your phone as a trackpad, keyboard, or live screen for a PC on your local ne
 
 It only took me 6 gorillion tokens and $9000.
 
-**[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.2/bloody-remote-android-v1.2.2.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.2/bloody-remote-windows-x64-v1.2.2.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.2/SHA256SUMS.txt)
+**[Download the Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-android-v1.2.3.apk)** · **[Download the Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-windows-x64-v1.2.3.zip)** · [Checksums](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/SHA256SUMS.txt)
 
 ## Pair your phone
 
 1. **On Windows**, extract the ZIP and start either the Blood or Rust EXE. Run one at a time. Keep the `web` and `assets` folders beside it for browser access. For other hosts, see [Build from source](#build-from-source).
 2. **On Android 8 or newer**, open the downloaded APK and tap **Install**. On the same trusted Wi-Fi network, open Bloody Remote, tap **Connect**, and select your PC.
-3. Enter the six-digit PIN from the host. On Windows, hover over the tray icon or choose **Copy Pairing PIN** from its menu. If discovery misses your PC, use **Enter IP manually** and the host address, e.g. `192.168.1.10:9520`.
+3. On Android with either updated Windows host, right-click the tray icon. Compare all five TLS groups with the phone before tapping **Codes match**. Cancel if they differ. Re-pair after restarting the host, which generates a new certificate. Enter the six-digit PIN from the host. On Windows, hover over the tray icon or choose **Copy Pairing PIN** from its menu. If discovery misses your PC, use **Enter IP manually** and the host address, e.g. `192.168.1.10:9520`.
 
-For **iPhone or browser access**, open `http://<PC-address>:9520` and pair there. In Safari, use **Share → Add to Home Screen** for a shortcut. The host uses plain HTTP and UDP. Keep it on a trusted LAN and avoid port forwarding.
+For **iPhone or browser access**, open `http://<PC-address>:9520` and pair there. In Safari, use **Share → Add to Home Screen** for a shortcut. Android shows **TLS** on a verified connection. Allow TCP 9523 on your private LAN for encrypted traffic. Pairing, commands, clipboard and screen frames use pinned HTTPS. Input on UDP 9522 uses AES-256-GCM with replay rejection. Android stores the pairing token encrypted using Android Keystore. Discovery and initial health checks are public.
+
+The browser, iOS, non-Windows hosts and legacy connections still use plain HTTP and UDP. Existing legacy sessions need re-pairing for encryption. If Android warns that encryption is unavailable, cancel and check both versions and the firewall unless you intend to use a legacy host. Keep it on a trusted LAN and avoid port forwarding.
 
 ## Language
 
@@ -35,12 +37,12 @@ Both check GitHub automatically once a day while in use. Turn off automatic chec
 
 ## Downloads
 
-| v1.2.2 | What you get |
+| v1.2.3 | What you get |
 | --- | --- |
-| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.2/bloody-remote-android-v1.2.2.apk) | Native client for Android 8+ (build 10). Debug-signed APK for sideloading. |
-| [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.2/bloody-remote-windows-x64-v1.2.2.zip) | Both host options, web client and icons. Extract before launching. |
-| [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.2/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.2/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
-| [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.2/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.2.apk` or `sha256sum`. |
+| [Android APK](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-android-v1.2.3.apk) | Native client for Android 8+ (build 11). Debug-signed APK for sideloading. |
+| [Windows x64 ZIP](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-windows-x64-v1.2.3.zip) | Both host options, web client and icons. Extract before launching. |
+| [Blood EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-server-blood-windows-x64.exe) · [Rust EXE](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/bloody-remote-server-rust-windows-x64.exe) | Individual Windows hosts for native clients or an existing web folder. |
+| [SHA256SUMS.txt](https://github.com/JukeNews/BloodyRemote/releases/download/v1.2.3/SHA256SUMS.txt) | Compare your download with `Get-FileHash .\bloody-remote-android-v1.2.3.apk` or `sha256sum`. |
 
 https://github.com/user-attachments/assets/785a4dac-bc69-44dc-a308-9845e86151b0
 
@@ -88,7 +90,7 @@ Increment Android `versionCode` and Windows `BR_BUILD` together. Sign the final 
 
 <!-- coderabbit-ai-generated-section:v1:87ae77efe56fc2287365947caccacf8e4107ab7fac243b857bee0bd559348365 -->
 
-Install [Blood v0.0.30 for Windows x64](https://github.com/anomalyco/blood/releases/tag/v0.0.30), Clang 16+, lld-link, Python 3 and Visual Studio Build Tools with the C++ desktop workload and Windows SDK. Put Blood on PATH or set `BLOOD` to the compiler executable.
+Install [Blood v0.0.30 for Windows x64](https://github.com/anomalyco/blood/releases/tag/v0.0.30), Rust (MSVC), CMake, NASM, Clang 16+, lld-link, Python 3 and Visual Studio Build Tools with the C++ desktop workload and Windows SDK. Put Blood on PATH or set `BLOOD` to the compiler executable.
 
 ```cmd
 cd server
@@ -143,7 +145,7 @@ cargo build --release
 
 ### Android APK
 
-The [prebuilt APK](#downloads) installs directly. With ADB, use `adb install -r bloody-remote-android-v1.2.2.apk`.
+The [prebuilt APK](#downloads) installs directly. With ADB, use `adb install -r bloody-remote-android-v1.2.3.apk`.
 
 To build locally, use PowerShell 7, JDK 17 or later, Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` if needed.
 
@@ -157,7 +159,7 @@ The script verifies the package version, signature and alignment. Local builds u
 
 ### Android distribution builds
 
-Android build 10 adds **Get Windows server** under **Connect** and **Settings → Connection**. Choose **Yes** to open the [latest release page](https://github.com/JukeNews/BloodyRemote/releases/latest), **Copy link** to send the address to your PC, or **No** to stay in the app. On Windows, extract the x64 ZIP and run one server.
+Android build 11 adds **Get Windows server** under **Connect** and **Settings → Connection**. Choose **Yes** to open the [latest release page](https://github.com/JukeNews/BloodyRemote/releases/latest), **Copy link** to send the address to your PC, or **No** to stay in the app. On Windows, extract the x64 ZIP and run one server.
 
 The GitHub package retains optional support and signed updates. The separate Google Play build uses Play for updates and omits both support cards. See [build and verification instructions](android/DISTRIBUTION.md).
 

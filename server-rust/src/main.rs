@@ -1,3 +1,5 @@
+#[cfg(windows)]
+extern crate br_transport;
 mod auth;
 mod ffi;
 mod files;
@@ -398,7 +400,7 @@ fn handle(mut req: Request, auth: &Arc<Mutex<AuthState>>, hostname: &str) {
                     name: "Bloody Remote",
                     hostname: ffi::get_hostname(),
                     platform: ffi::get_platform_id(),
-                    version: "1.2.2-rust",
+                    version: "1.2.3-rust",
                     screen_width: ffi::screen_width(),
                     screen_height: ffi::screen_height(),
                     udp_port: 9522,
@@ -642,7 +644,7 @@ fn main() {
     let plat = ffi::get_platform_id();
     let lan_ip = ffi::get_lan_ip();
 
-    ffi::log_line(&format!("=== Bloody Remote Server v1.2.2-rust ({plat}) - {host} ==="));
+    ffi::log_line(&format!("=== Bloody Remote Server v1.2.3-rust ({plat}) - {host} ==="));
     let bind_addr = if usb_only {
         ffi::log_line(&format!("USB only: http://127.0.0.1:{port} (LAN services disabled)"));
         format!("127.0.0.1:{port}")

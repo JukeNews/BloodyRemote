@@ -951,9 +951,11 @@ public class MainActivity extends Activity {
                         if (fsScreenView != null) fsScreenView.setPcSize(pcScreenW, pcScreenH);
                         statusDot.setBackground(UiKit.rounded(this, UiKit.OK, 0, 99f));
                         pcTitleView.setText(hostname);
-                        pcSubView.setText(PcApi.getIp(this) + " · " + pcScreenW + "×" + pcScreenH + " · " + getString(R.string.auto_udp));
+                        pcSubView.setText((host.pin.isEmpty() ? "" : "TLS · ") + PcApi.getIp(this) + " · " + pcScreenW + "×" + pcScreenH + " · " + getString(R.string.auto_udp));
                     });
-                    if (PcApi.getToken(this).isEmpty()) {
+                    if (host.token.isEmpty() || (host.pin.isEmpty() &&
+                            "windows".equals(h.optString("platform")) &&
+                            h.optString("version").startsWith("1.2.3"))) {
                         ui.post(this::showPairPinDialog);
                     } else {
                         loadRemotes();
@@ -965,6 +967,7 @@ public class MainActivity extends Activity {
                 if (!host.isCurrent(this)) return;
                 statusDot.setBackground(UiKit.rounded(this, UiKit.DANGER, 0, 99f));
                 pcSubView.setText(getString(R.string.offline));
+                if (!host.pin.isEmpty()) showPairPinDialog();
             });
         }).start();
     }
@@ -1029,6 +1032,34 @@ public class MainActivity extends Activity {
     private void showPairPinDialog() {
         PcApi.Host host = PcApi.currentHost(this);
         if (host.ip.isEmpty()) { showConnectDialog(); return; }
+        new Thread(() -> {
+            try {
+                String pin = SecureLink.probe(host.ip);
+                ui.post(() -> {
+                    if (!host.isCurrent(this) || isFinishing()) return;
+                    String label = pin.substring(0, 20).replaceAll("(.{4})", "$1 ").trim();
+                    new AlertDialog.Builder(this)
+                        .setTitle(R.string.verify_pc)
+                        .setMessage(getString(R.string.verify_tls, label))
+                        .setPositiveButton(R.string.matches_pc, (d,w) -> enterPin(new PcApi.Host(host, pin)))
+                        .setNegativeButton(R.string.cancel, null).show();
+                });
+            } catch (Exception unavailable) {
+                ui.post(() -> {
+                    if (!host.isCurrent(this) || isFinishing()) return;
+                    if (!host.pin.isEmpty()) { toast(getString(R.string.tls_missing)); return; }
+                    new AlertDialog.Builder(this)
+                        .setTitle(R.string.tls_missing)
+                        .setMessage(R.string.legacy_notice)
+                        .setPositiveButton(R.string.legacy_connect, (d,w) -> enterPin(host))
+                        .setNegativeButton(R.string.cancel, null).show();
+                });
+            }
+        }).start();
+    }
+
+    private void enterPin(PcApi.Host host) {
+        if (!host.isCurrent(this)) return;
         EditText pinInput = new EditText(this);
         pinInput.setInputType(InputType.TYPE_CLASS_NUMBER);
         pinInput.setHint(getString(R.string.pin_hint));
@@ -1045,10 +1076,14 @@ public class MainActivity extends Activity {
                         body.put("device", android.os.Build.MODEL);
                         JSONObject res = PcApi.requestJson(host, "POST", "/api/pair", body.toString());
                         if (res.optBoolean("ok", false)) {
-                            if (!PcApi.setToken(this, host, res.getString("token"))) return;
+                            if (!PcApi.setToken(this, host, res.getString("token"))) {
+                                ui.post(() -> toast(getString(R.string.pair_error)));
+                                return;
+                            }
                             ui.post(() -> {
                                 toast(getString(R.string.paired));
-                                loadRemotes();
+                                if (host.pin.isEmpty()) loadRemotes();
+                                else checkConnectionAndLoad();
                             });
                         } else {
                             ui.post(() -> toast(getString(R.string.bad_pin)));

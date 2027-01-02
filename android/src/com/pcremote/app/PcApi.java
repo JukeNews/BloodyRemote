@@ -52,19 +52,46 @@ public final class PcApi {
     public static String getIp(Context ctx) { return prefs(ctx).getString(KEY_HOST_IP, DEFAULT_IP); }
     public static int getPort(Context ctx) { return prefs(ctx).getInt(KEY_PORT, DEFAULT_PORT); }
     public static String getPcName(Context ctx) { return prefs(ctx).getString(KEY_NAME, "Bloody Remote"); }
-    public static String getToken(Context ctx) { return prefs(ctx).getString(KEY_TOKEN, ""); }
+    private static final String CERT = "tls_pin";
+    private static String binding(String ip, int port, String pin) {
+        return ip + ":" + port + "/" + pin;
+    }
+
+    public static synchronized String getToken(Context ctx) {
+        String data = prefs(ctx).getString(KEY_TOKEN, "");
+        if (data.isEmpty()) return "";
+        String pin = prefs(ctx).getString(CERT, "");
+        String host = binding(getIp(ctx), getPort(ctx), pin);
+        try {
+            if (data.startsWith("v1.")) return PairingStore.read(data, host);
+            // Only legacy pairings had unencrypted token storage.
+            if (pin.isEmpty() && data.matches("[a-f0-9]{64}")) {
+                prefs(ctx).edit().putString(KEY_TOKEN, PairingStore.seal(data, host)).apply();
+                return data;
+            }
+        } catch (Exception unavailable) { /* Re-pair if the keystore was reset. */ }
+        return "";
+    }
     public static String getMac(Context ctx) { return prefs(ctx).getString(KEY_MAC, ""); }
     public static boolean isHwVolumeEnabled(Context ctx) { return prefs(ctx).getBoolean(KEY_VOL_HW, true); }
 
     // Snapshot the destination and token together, before queuing network I/O.
     static final class Host {
-        final String ip, token;
+        final String ip, token, pin;
         final int port;
 
         private Host(Context ctx) {
             ip = getIp(ctx);
             port = getPort(ctx);
             token = getToken(ctx);
+            pin = prefs(ctx).getString(CERT, "");
+        }
+
+        Host(Host base, String fingerprint) {
+            ip = base.ip;
+            port = base.port;
+            token = "";
+            pin = fingerprint;
         }
 
         boolean isCurrent(Context ctx) {
@@ -75,7 +102,10 @@ public final class PcApi {
 
         HttpURLConnection open(String path) throws Exception {
             if (ip.isEmpty()) throw new java.io.IOException("Select a PC first");
-            HttpURLConnection conn = (HttpURLConnection) new URL("http", ip, port, path).openConnection();
+            URL url = pin.isEmpty() ? new URL("http", ip, port, path)
+                : new URL("https", ip, SecureLink.PORT, path);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection(java.net.Proxy.NO_PROXY);
+            if (!pin.isEmpty()) SecureLink.configure((javax.net.ssl.HttpsURLConnection) conn, ip, pin);
             conn.setInstanceFollowRedirects(false);
             conn.setUseCaches(false);
             conn.setConnectTimeout(3000);
@@ -91,7 +121,7 @@ public final class PcApi {
 
     public static synchronized void saveHost(Context ctx, String ip, int port, String name) {
         SharedPreferences.Editor editor = prefs(ctx).edit();
-        if (!ip.equals(getIp(ctx)) || port != getPort(ctx)) editor.remove(KEY_TOKEN);
+        if (!ip.equals(getIp(ctx)) || port != getPort(ctx)) editor.remove(KEY_TOKEN).remove(CERT);
         editor
             .putString(KEY_HOST_IP, ip)
             .putInt(KEY_PORT, port)
@@ -101,7 +131,12 @@ public final class PcApi {
 
     static synchronized boolean setToken(Context ctx, Host host, String tok) {
         if (!host.isCurrent(ctx)) return false;
-        prefs(ctx).edit().putString(KEY_TOKEN, tok).apply();
+        SharedPreferences.Editor edit = prefs(ctx).edit();
+        if (tok.isEmpty()) edit.remove(KEY_TOKEN).apply();
+        else try {
+            String sealed = PairingStore.seal(tok, binding(host.ip, host.port, host.pin));
+            edit.putString(KEY_TOKEN, sealed).putString(CERT, host.pin).apply();
+        } catch (Exception unavailable) { return false; }
         return true;
     }
 
@@ -124,13 +159,15 @@ public final class PcApi {
             else if (kind == 'S') postAsync(ctx, "/api/input/mouse/scroll", "{\"dx\":" + a + ",\"dy\":" + b + "}");
             return;
         }
-        final String pktStr = kind + ":" + tok + ":" + a + ":" + b;
+
         UDP_EXEC.execute(() -> {
             try {
                 if (sharedUdpSocket == null || sharedUdpSocket.isClosed()) {
                     sharedUdpSocket = new DatagramSocket();
                 }
-                byte[] data = pktStr.getBytes(StandardCharsets.UTF_8);
+                byte[] data = host.pin.isEmpty()
+                    ? (kind + ":" + tok + ":" + a + ":" + b).getBytes(StandardCharsets.UTF_8)
+                    : SecureLink.packet(tok, kind, a, b, System.currentTimeMillis() * 1000000L);
                 DatagramPacket pkt = new DatagramPacket(data, data.length, InetAddress.getByName(ip), UDP_INPUT_PORT);
                 sharedUdpSocket.send(pkt);
             } catch (Exception ignored) {}
@@ -237,12 +274,14 @@ public final class PcApi {
             }
             int code = conn.getResponseCode();
             InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
-            String resp = readAll(is);
+            String resp;
+            try (InputStream stream = is) { resp = readAll(stream); }
             JSONObject obj = resp.isEmpty() ? new JSONObject() : new JSONObject(resp);
             obj.put("_http_status", code);
             return obj;
-        } finally {
+        } catch (Exception failure) {
             conn.disconnect();
+            throw failure;
         }
     }
 
@@ -256,12 +295,13 @@ public final class PcApi {
         HttpURLConnection conn = host.open("/api/screen/frame?w=" + maxW + "&q=" + quality);
         conn.setReadTimeout(4500);
         try {
-            if (conn.getResponseCode() != 200) return null;
+            if (conn.getResponseCode() != 200) { conn.disconnect(); return null; }
             try (InputStream stream = conn.getInputStream()) {
                 return BitmapFactory.decodeStream(stream);
             }
-        } finally {
+        } catch (Exception failure) {
             conn.disconnect();
+            throw failure;
         }
     }
 

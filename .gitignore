@@ -28,3 +28,5 @@ trailer/
 # Nix build links
 /result
 /result-*
+
+transport/target/

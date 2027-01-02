@@ -442,6 +442,14 @@ static void show_context_menu(HWND hwnd) {
 
     AppendMenuW(menu, MF_STRING | MF_GRAYED | MF_DISABLED, 0, status);
     AppendMenuW(menu, MF_SEPARATOR, 0, (const WCHAR*)0);
+    extern const char* br_label(void);
+    const char* fingerprint = br_label();
+    if (fingerprint) {
+        p = 0;
+        t_wappend(status, &p, 128, "TLS: ");
+        t_wappend(status, &p, 128, fingerprint);
+        AppendMenuW(menu, MF_STRING | MF_GRAYED | MF_DISABLED, 0, status);
+    }
     AppendMenuW(menu, MF_STRING, IDM_COPY_PIN, L"Copy Pairing PIN");
     AppendMenuW(menu, MF_STRING, IDM_TOGGLE_PAUSE, pcr_is_paused() ? L"Start Server" : L"Stop Server");
     AppendMenuW(menu, MF_STRING, IDM_MANAGER, L"Manager...");
