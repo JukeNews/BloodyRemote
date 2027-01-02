@@ -112,7 +112,7 @@ static int trusted_url(const WCHAR *url) {
 
 /* Follow only HTTPS redirects to GitHub release storage. Caller provides limit+1 bytes. */
 static DWORD fetch(const WCHAR *url, BYTE *buffer, DWORD limit) {
-    WCHAR location[8192], host[128], fresh_feed[256];
+    WCHAR location[8192], host[128], fresh_feed[256], fresh_release[512];
     DWORD result = 0;
     HINTERNET session = WinHttpOpen(L"BloodyRemote-Updater", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
     if (!session) return 0;
@@ -122,6 +122,11 @@ static DWORD fetch(const WCHAR *url, BYTE *buffer, DWORD limit) {
         if (!wcscmp(url, FEED)) {
             swprintf(fresh_feed, 256, L"%ls?cb=%llu", FEED, GetTickCount64());
             url = fresh_feed;
+        } else if (!wcsncmp(url, L"https://github.com/JukeNews/BloodyRemote/releases/download/",
+                            wcslen(L"https://github.com/JukeNews/BloodyRemote/releases/download/")) &&
+                   wcslen(url) < _countof(fresh_release) - 32) {
+            swprintf(fresh_release, 512, L"%ls?cb=%llu", url, GetTickCount64());
+            url = fresh_release;
         }
         URL_COMPONENTS u = {0};
         u.dwStructSize = sizeof(u);
