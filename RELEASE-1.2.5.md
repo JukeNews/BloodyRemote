@@ -11,6 +11,7 @@ Checks completed locally
 - Both Cargo lockfiles passed `cargo audit` with no advisories.
 - Android build 13 signed successfully and its package metadata is correct.
 - Existing updater swap, tamper rejection, backup and feed checks remain in the release process.
+- Public live updater checks passed for Blood, Rust and Android after adding cache-busting to the signed feed and GitHub release downloads.
 - Source inspection verifies that LAN HTTP binds to loopback, the mobile clients have no plaintext fallback, discovery advertises 9523, and shutdown is confirmation-gated in the web, Android and iOS clients.
 
 Gaps
